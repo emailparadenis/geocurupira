@@ -6,7 +6,7 @@ A service key só aparece para CONFERIR o estado do banco (o que o navegador
 jamais consegue ver), para zerar a cota entre grupos de teste e para limpar
 as linhas criadas pela própria suíte.
 
-Cobre as migrações 0016 e 0018. Os testes A18 e A19 existem por causa do
+Cobre as migrações 0016, 0018, 0020 e 0021 (consentimento v2-2026-08). Os testes A18 e A19 existem por causa do
 parecer do agente B, que derrubou a anti-enumeração declarada na 0016:
 
   A18 — a cota de rate-limit era consumida DIFERENTEMENTE por email novo e
@@ -96,7 +96,7 @@ def base_valida(email: str) -> dict:
         "email": email,
         "municipios_ibge": ["1302603"],  # Manaus/AM
         "consentimento_lgpd": True,
-        "consentimento_versao": "v1-2026-08",
+        "consentimento_versao": "v2-2026-08",
         "desafio_id": did,
         "desafio_nonce": nonce,
     }
@@ -158,7 +158,7 @@ caso("A5 INSERT tentando gravar token_confirmacao",
 
 r = inscrever(perfil="cidadao", email=f"sem-pow-{SUFIXO}@exemplo.org",
               municipios_ibge=["1302603"], consentimento_lgpd=True,
-              consentimento_versao="v1-2026-08")
+              consentimento_versao="v2-2026-08")
 caso("A6 INSERT sem desafio de verificação", "erro: o gatilho exige desafio_id",
      f"{r.status_code} {r.text[:80]}", r.status_code >= 400)
 
@@ -178,7 +178,7 @@ caso("A3 INSERT sem consentimento LGPD",
 did2, _ = resolver_pow()
 r = inscrever(perfil="cidadao", email=f"nonce-ruim-{SUFIXO}@exemplo.org",
               municipios_ibge=["1302603"], consentimento_lgpd=True,
-              consentimento_versao="v1-2026-08", desafio_id=did2, desafio_nonce="0")
+              consentimento_versao="v2-2026-08", desafio_id=did2, desafio_nonce="0")
 caso("A12 nonce que não satisfaz a dificuldade",
      "erro: o hash não começa com os zeros exigidos",
      f"{r.status_code} {r.text[:70]}", r.status_code >= 400)
@@ -229,7 +229,7 @@ zerar_cota()
 
 did, nonce = resolver_pow()
 comum = dict(perfil="cidadao", municipios_ibge=["1302603"], consentimento_lgpd=True,
-             consentimento_versao="v1-2026-08", desafio_id=did, desafio_nonce=nonce)
+             consentimento_versao="v2-2026-08", desafio_id=did, desafio_nonce=nonce)
 r_a = inscrever(email=f"replay-a-{SUFIXO}@exemplo.org", **comum)
 r_b = inscrever(email=f"replay-b-{SUFIXO}@exemplo.org", **comum)
 caso("A11 replay do mesmo desafio de verificação",
