@@ -879,3 +879,30 @@ Vale constar, porque o mesmo agente que deu 2,43 escreveu isto:
 E o paradoxo que fecha o parecer: *a disciplina de veracidade deste repositório
 é o melhor argumento que ele tem, e as três coisas que mais lhe custam nota são
 todas falhas de veracidade.*
+
+## Fase 9 — BLOCO D, item 8: orçamento de payload
+
+`scripts/testes/teste_payload_api.py`. Mede bytes **comprimidos no fio** (gzip),
+que é o que a conexão 3G de fato carrega, e não o JSON descomprimido.
+
+| Chamada | HTTP | KB (gzip) | ms |
+| --- | --- | --- | --- |
+| Terras indígenas (polígonos simplificados) | 200 | **247,4** | 3.066 |
+| Alertas (lista, 100 linhas) | 200 | 5,2 | 881 |
+| Municípios dos alertas visíveis | 200 | 1,5 | 530 |
+| KPI série histórica (novo) | 200 | 0,2 | 570 |
+| Série mensal, 13 meses (novo) | 200 | 0,2 | 501 |
+| Cobertura da regra (novo) | 200 | 0,1 | 522 |
+| Estado do envio de email (novo) | 200 | 0,1 | 610 |
+| UFs com alerta | 200 | 0,1 | 504 |
+| Último foco (freshness) | 200 | 0,0 | 562 |
+
+**Total do primeiro carregamento: 254,8 KB, contra orçamento de 700 KB — 64% de
+folga.** Os quatro endpoints criados nesta rodada custam **0,6 KB somados**;
+toda a agregação acontece no servidor, e é por isso que saem de graça.
+
+Ponto de atenção registrado: o polígono das TIs é 97% do payload e leva 3
+segundos. Já é cacheado por uma hora no cliente (`CACHE_LONGO` em `api.ts`), mas
+é o primeiro candidato a otimização se o painel for aberto em 3G real — as
+opções seriam simplificar mais no servidor, ou servir como tiles vetoriais em
+vez de um GeoJSON único.
