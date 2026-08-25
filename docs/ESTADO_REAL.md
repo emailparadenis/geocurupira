@@ -125,3 +125,22 @@ Nenhuma delas toca o banco; todas mudam o que a documentação afirmava.
 | Painel lateral de 326 px para **424 px** | `DESIGN_TOKENS.md` §7 |
 | OpenFreeMap deixou de ser consumido | `teste_links_fontes.py` (26 → 24 verificações) e seção de licenças do painel |
 | Espelho `frontend/` ressincronizado com o commit `2809c334` | Este documento |
+
+### Migração 0023 — `notificacao.detalhe_erro` sanitizado
+
+Item 13 do backlog, fechado. A coluna passa a ser impossível de sujar com email
+em claro, e a trava entrou **antes** do código que a preencheria — hoje
+`registrarNotificacao()` nem escreve nela. Protecão que depende de alguém
+lembrar de chamar um sanitizador não é proteção.
+
+| Trava | O que faz | Vale mesmo se… |
+| --- | --- | --- |
+| Gatilho `trg_notificacao_sanitiza` | Redige o endereço e mantém código e motivo (`550 5.1.1 <[email removido]>: Recipient address rejected`) | — |
+| `CHECK notificacao_detalhe_erro_sem_email` | Recusa a linha se um email sobreviver | …o gatilho for desligado (testado com `DISABLE TRIGGER`) |
+| `CHECK notificacao_detalhe_erro_tamanho` | Máximo de 300 caracteres | …a mensagem do provedor vier enorme |
+| `CHECK notificacao_destinatario_hash_formato` | Só sha256 em hex ou `removido:<id>` | …alguém escrever o email na coluna de hash |
+
+Verificado com 10 casos adversariais, todos redigidos sem falso positivo —
+`550 mailbox full` sai intacto. O total de migrações passa de 22 para **23**,
+com o arquivo em `supabase/migrations/0023_sanitiza_detalhe_erro.sql` conferido
+por md5 contra o texto do próprio banco (`9c42965…`).

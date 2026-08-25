@@ -94,7 +94,7 @@ em vez de um projeto próprio a US$ 10/mês. O schema está exposto na API REST,
 `Content-Profile: guardiao` na escrita). Nada é herdado do `public`: grants e
 policies são todos explícitos.
 
-**20 migrações** (`guardiao_0001..0020`) aplicadas via MCP. Os arquivos em
+**23 migrações** (`guardiao_0001..0023`) aplicadas via MCP. Os arquivos em
 `supabase/migrations/` espelham o banco byte a byte — o espelhamento é feito
 baixando o texto de `supabase_migrations.schema_migrations`, não redigitando.
 
@@ -311,9 +311,17 @@ Acrescentados ao backlog nesta rodada:
     EXECUTE para PUBLIC (default do Supabase). **Não** foi mexido de propósito,
     porque o banco é compartilhado com a aplicação `ordemcronologica` e a
     mudança poderia derrubá-la. Decisão do Denis.
-13. **Sanitizar `notificacao.detalhe_erro`** antes de o Resend entrar: mensagens
-    SMTP do tipo `550 <fulano@org.br> user unknown` colocariam email em claro
-    numa coluna de log.
+13. ~~**Sanitizar `notificacao.detalhe_erro`**~~ — **CONCLUÍDO em 25/08/2026**,
+    migração `0023`. Três travas independentes: gatilho `BEFORE INSERT OR
+    UPDATE` que redige o endereço preservando código e motivo da falha, `CHECK`
+    que recusa email em claro mesmo com o gatilho desligado, e limite de 300
+    caracteres. O `destinatario_hash` ganhou `CHECK` de formato (sha256 em hex
+    ou `removido:<id>`), porque era a outra porta pela qual um email chegaria
+    em claro à mesma tabela. A trava entrou **antes** do código que escreveria:
+    `registrarNotificacao()` hoje nem preenche a coluna. Verificado com 10 casos
+    adversariais — SMTP clássico, maiúsculas, JSON do provedor, `%40`, endereço
+    sem TLD, dois emails na mesma mensagem — e com a inserção real recusada
+    quando o hash vem em claro.
 
 Lista original mantida como referência:
 
