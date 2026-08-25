@@ -189,6 +189,84 @@ Após homologação, guarde o link permanente do caso de reúso. Ele será refer
 
 Preencha o formulário eletrônico disponibilizado em https://www.dados.gov.br conforme item 6.2 do edital. Anexe o link do caso de reúso homologado. A equipe pode ter até 20 pessoas (item 3.2).
 
+## 12. Operação do cadastro público "Seja um Guardião"
+
+Introduzido pelas migrações 0016, 0018 e 0020. Decisões em
+`docs/BLOCO_A_CADASTRO.md`; suíte de verificação em
+`scripts/testes/teste_bloco_a_cadastro.py` (20/20).
+
+### 12.1 Dependência bloqueante do envio de email
+
+O cadastro **funciona e guarda a inscrição**, mas o envio automático de alertas
+**não acontece** enquanto não existirem as duas coisas abaixo. Enquanto isso, o
+painel exibe aviso explícito, e nenhum texto pode sugerir o contrário.
+
+| Pendência | Dono | Critério de desbloqueio |
+| --- | --- | --- |
+| `RESEND_API_KEY` no Vault do Supabase | Denis | Conta no Resend, domínio remetente verificado (SPF/DKIM), chave gravada no Vault — nunca em texto plano no `cron.job` |
+| Job de notificação chamando a Edge Function | Denis | Ver §8 desta página (caminho HTTP + Vault) |
+
+Antes de ligar o envio, faça o teste de ponta a ponta com o **próprio email do
+Denis**, jamais com endereço de terceiro. Confira também o item 13 do backlog
+do `CLAUDE.md`: sanitizar `notificacao.detalhe_erro`, porque mensagens SMTP do
+tipo `550 <fulano@org.br> user unknown` colocariam email em claro numa coluna de
+log.
+
+### 12.2 Rotinas automáticas
+
+| Job | Horário (UTC) | O que faz |
+| --- | --- | --- |
+| `guardiao_expurgo_inscricoes` | 03:17 diário | Apaga cadastro pendente não confirmado após 72 h; apaga registro de descadastro com mais de 90 dias; limpa o livro-caixa de tentativas e os desafios expirados |
+
+A função devolve JSON com a contagem de cada expurgo. Para conferir o efeito de
+uma execução: `select guardiao.expurgar_inscricoes();` com a service key.
+
+### 12.3 Verificação manual de instituições
+
+Cadastro com perfil `instituicao` e domínio fora da lista conhecida
+(`gov.br`, `mp.br`, `jus.br`, `leg.br`, `mil.br`, `edu.br`) entra com
+`verificacao = 'pendente_manual'`. Não há tela para isso ainda; a fila se
+consulta com a service key:
+
+```sql
+select id, orgao, area_atuacao, criado_em
+  from guardiao.inscricao_alerta
+ where perfil = 'instituicao' and verificacao = 'pendente_manual'
+   and status = 'confirmado'
+ order by criado_em;
+```
+
+Elevar exige `update ... set verificacao = 'dominio_institucional'` com a
+service key, e deve ser feito só após contato pelo canal oficial do órgão.
+Nunca por autodeclaração de quem se cadastrou.
+
+### 12.4 Nota operacional sobre log e PII
+
+O PostgREST envia o corpo do cadastro como **parâmetro vinculado**, e a
+configuração atual do servidor tem `log_parameter_max_length_on_error = 0`,
+`log_statement = ddl` e `pgaudit.log = none`. Consequência: os `raise exception`
+do gatilho registram o texto do comando, mas **não** registram o email.
+
+Isso é configuração de servidor, não invariante do código. **Se alguém ligar
+`pgaudit` ou `log_statement = all` para depurar, todos os emails cadastrados
+passam a cair no log do Postgres.** Antes de qualquer depuração nesse nível,
+desligue de novo ao terminar.
+
+### 12.5 De onde vem o IP usado no rate-limit
+
+Verificado na produção em 25/08/2026, e vale para qualquer código futuro que
+precise do IP do cliente:
+
+| Cabeçalho enviado pelo cliente | O que chega ao Postgres |
+| --- | --- |
+| `X-Forwarded-For: 10.0.0.7` | `10.0.0.7,191.203.3.159` — a Cloudflare **acrescenta** o IP real ao final |
+| `CF-Connecting-IP: 10.0.0.9` | **HTTP 403** — a borda recusa a requisição |
+| `X-Real-IP: 10.0.0.8` | descartado, não chega |
+
+Portanto: use `cf-connecting-ip`, que o cliente não consegue forjar. Se precisar
+do `x-forwarded-for`, pegue o **último** elemento, nunca o primeiro — o primeiro
+é escrito por quem faz a requisição. `guardiao.fn_ip_hash()` já implementa isso.
+
 ## Rollback
 
 Para reverter uma migração, sempre gere uma nova migração `NNNN_rollback_XXXX.sql` com o DROP correspondente. Nunca edite migrações já aplicadas em produção.

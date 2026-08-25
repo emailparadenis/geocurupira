@@ -502,3 +502,193 @@ Windows. Adotado: aplicar pela MCP e espelhar o arquivo local baixando o texto d
 `supabase_migrations.schema_migrations` por uma função utilitária
 `guardiao.__dump_migracao(text)`, SECURITY DEFINER, com execute concedido apenas
 a service_role. **Pendência de faxina: remover essa função ao fim do sprint.**
+
+## Fase 4 — painel de especialistas sobre o Bloco A
+
+Dois pareceres independentes, ambos com mandato de veto e acesso somente de
+leitura ao banco. Os dois vieram **APROVADO COM RESSALVAS**, e as ressalvas
+mudaram o código.
+
+### Agente B — segurança e proteção de dados
+
+O que ele **não** conseguiu quebrar, registrado com o mesmo detalhe dos
+achados, porque é isso que dá valor ao veto quando ele não é usado: leitura
+direta por anon; policy permissiva escondida; leitura por view ou materialized
+view; leitura por função SECURITY DEFINER; `search_path` mutável; injeção de
+SQL; embedding do PostgREST por chave estrangeira; escalada de privilégio na
+escrita (testou as 11 colunas de controle, uma a uma); auto-elevação ao perfil
+institucional (testou sufixo, prefixo e segundo `@` contra o regex);
+injeção de cabeçalho SMTP pelo campo de email; corrida na prova de trabalho;
+pré-computação da prova de trabalho; adivinhação de tokens; vazamento de PII
+para o log do Postgres. Quinze vetores, todos fechados.
+
+O que ele derrubou foi a propriedade que a migração 0016 declarava como
+garantida — **a anti-enumeração** — por duas vias independentes, nenhuma
+delas precisando ler uma única linha:
+
+**B1 (ALTA) — a própria cota de rate-limit era o oráculo.** O gatilho devolvia
+`NULL` para email duplicado, e devolver `NULL` não grava linha. Como a cota era
+contada sobre linhas gravadas, **email novo consumia cota e email duplicado
+não**. Quatro requisições respondiam "este email está inscrito?": gasta-se a
+cota até 2, tenta-se o email-alvo, e então tenta-se um email comprovadamente
+novo — se passar, o alvo já estava na base. O comentário do teste A13 descrevia
+o mecanismo sem perceber que era um oráculo.
+
+**B2 (ALTA) — corrida deliberada.** A checagem de duplicidade e o índice único
+parcial não estavam serializados. Duas requisições simultâneas com o mesmo email
+**novo** passavam as duas pelo `exists`, e a segunda estourava no índice único
+com exatamente o `409` e o `code: 23505` que a decisão nº 4 prometia nunca
+devolver. Se o email já existisse, as duas seriam barradas e voltariam 201.
+Logo: **ver um 409 alguma vez prova que o email não estava inscrito.** Oráculo
+sem falso positivo, repetível até obter o sinal.
+
+**B3 (MÉDIA) — rate-limit contornável.** O código pegava o elemento mais à
+esquerda do `x-forwarded-for`.
+
+Este foi verificado empiricamente antes de corrigir, e a evidência é
+inequívoca. Sondando a produção com a service key:
+
+| Cabeçalho forjado pelo cliente | O que chega ao Postgres |
+| --- | --- |
+| `X-Forwarded-For: 10.0.0.7` | `10.0.0.7,191.203.3.159` |
+| `X-Forwarded-For: 10.0.0.7, 8.8.8.8` | `10.0.0.7, 8.8.8.8,191.203.3.159` |
+| `CF-Connecting-IP: 10.0.0.9` | **HTTP 403** — a borda recusa a requisição |
+| `X-Real-IP: 10.0.0.8` | descartado; não chega |
+
+A Cloudflare **acrescenta** o IP real ao final, ela não substitui a cadeia.
+Portanto o primeiro elemento é escrito pelo atacante, e um contador no cliente
+dava cota infinita sem precisar de botnet — além de permitir queimar a cota de
+uma vítima e de inutilizar o `ip_hash` como evidência forense. Já
+`cf-connecting-ip` é inforjável, provado pelo 403. Passou a ser a fonte
+primária, com o **último** elemento do XFF como reserva.
+
+Demais ressalvas acatadas: **B4** prova de trabalho na dificuldade 4 custava
+~6 ms, elevada para 5; **B5** `novo_desafio()` era escrita ilimitada para anon
+num banco compartilhado com outra aplicação, ganhou cota; **B6** o descadastro
+não eliminava — sobrava `email_hash` (reversível por força bruta, porque o sal
+é literal num repositório MIT público), perfil, municípios e `ip_hash`, e a
+retenção alegada não tinha implementação por trás, já que não existe nenhuma
+chave estrangeira entrando ou saindo da tabela; **B8** `fn_guarda_inscricao()`
+ficara com EXECUTE para PUBLIC; **B10** `guardiao.comunidade`, a única tabela do
+schema com geometria de PESSOA mais email e telefone, tinha GRANT SELECT para
+anon apoiada só em RLS.
+
+Uma recomendação foi registrada e **não** executada: revogar `net.http_post` de
+PUBLIC. O `pg_net` é do default do Supabase e o banco é compartilhado com a
+aplicação `ordemcronologica`; mexer nisso é fora do escopo deste projeto e
+poderia derrubar o outro sistema. Fica como recomendação ao Denis.
+
+### Agente A — veracidade dos números
+
+Conferiu 22 números contra o banco, cada um por caminho independente. A
+engenharia de agregação passou: `mv_serie_focos_mensal` reproduz o `group by`
+direto sem um foco de diferença; `focos_em_ti` deduplica corretamente (365
+pares extras vêm de TIs sobrepostas e o `distinct` os absorve); zero focos no
+futuro, zero fora do território, zero UF nula, zero mês ausente. E a comparação
+interanual por janela equivalente — o ponto mais delicado da 0017 — está certa.
+
+**ALTA-1 — dois números certos que não podiam ser divididos um pelo outro.**
+`focos_12_meses` usava janela **móvel** (a partir de 2025-08-24 19:36) enquanto
+`focos_em_ti_12_meses` usava janela de **calendário** (a partir de 2025-09-01).
+O denominador carregava 5.692 focos que o numerador não cobria. Um card do tipo
+"6,3% dos focos do último ano caíram em terra indígena" estaria subestimando.
+Corrigido na 0019: as duas janelas passaram a ser a mesma, os campos foram
+renomeados para dizer isso, e o percentual legítimo é **6,6%** (8.319 de
+125.872).
+
+**ALTA-2 — o dado é nacional, e o bioma líder é o Cerrado.** Com 13 meses de
+série: Cerrado 39,7%, Amazônia 34,2%, Caatinga 16,6%, Mata Atlântica 8,6%.
+As 664 TIs são a camada nacional da FUNAI. Vetado rotular qualquer conjunto de
+dados como "Amazônia" ou "Amazônia Legal". Registrou ainda que recortar por
+9 UFs inteiras (84.149 focos) **não** é a Amazônia Legal — MA e TO entram só
+parcialmente — e que esse número não deve ser publicado com esse nome.
+
+**ALTA-3 — os alertas não vêm dos 13 meses.** Os 109 de FOCO_PROXIMO_TI saem de
+focos detectados numa janela de quatro minutos, uma passagem de satélite; a
+regra opera em 24 horas e a série retroativa nunca foi processada. Justapor
+"246 alertas" e "143.978 focos" sem declarar a janela de cada um induz o leitor
+a concluir que o motor varreu a série inteira.
+
+**MÉDIA-5 — um número que se invalidaria sozinho.** Ele apontou que a
+`mv_reincidencia_h3_30d` estava defasada e que a reincidência iria de 119 para
+137 assim que o refresh e o motor rodassem, sem que houvesse fogo novo — apenas
+porque a base retroativa entrou. **Confirmado na prática**: o cron rodou durante
+esta sessão e o total foi de 228 para 246. É a prova de que nenhum número pode
+ser fixado no código do painel.
+
+Demais achados acatados: **ALTA-4** cinco linhas do `ESTADO_REAL.md`
+contraditas pelo banco (inclusive "IBAMA = 0" quando há 13.692 linhas);
+**MÉDIA-6** README com números do dia anterior; **BAIXA-7** os jobs de refresh
+da série nunca haviam executado, portanto não havia prova de que funcionavam;
+**BAIXA-8** o IBAMA é uma janela de 12 meses e não "o histórico", com 120 autos
+sem coordenada; **BAIXA-9** `date_trunc` sobre `timestamptz` segue o fuso da
+sessão — hoje inofensivo, porque o AQUA_M-T só passa entre 16h e 20h UTC, mas
+latente.
+
+## Fase 5 — correções aplicadas
+
+Migrações `0018` (segurança), `0019` (janelas alinhadas e fuso fixado) e `0020`
+(rate-limit devolvendo 429).
+
+A `0020` nasceu de um defeito encontrado pela própria suíte reescrita: o
+`errcode` 53400 é mapeado pelo PostgREST para **HTTP 500**. Consequência dupla:
+o frontend cairia no ramo de "erro do servidor" e engoliria a mensagem, que
+está em português e é para o usuário ler; e 500 é mentira semântica — não houve
+falha de servidor, houve limite atingido. Trocado para o SQLSTATE `PT429`, que o
+PostgREST mapeia para 429.
+
+Os jobs de refresh (achado BAIXA-7) foram executados manualmente: os quatro
+`refresh materialized view concurrently` completaram sem erro. Não são mais
+promessa.
+
+### Suíte do Bloco A, reescrita — 20 de 20
+
+Ganhou os dois testes que o parecer B pediu, e ambos falhariam antes da 0018:
+
+| Teste | O que verifica | Obtido |
+| --- | --- | --- |
+| **A18** | a cota é consumida igualmente por email novo e por já cadastrado? | com duplicata `[201,201,201,429]` bloqueia na posição 3; só novos `[201,201,201,429]` bloqueia na posição 3 — **mesma posição, sem oráculo** |
+| **A19** | duas requisições simultâneas com o mesmo email novo | ambas 201, nenhum 23505, exatamente 1 linha no banco |
+| A2b | anon lê `tentativa_cadastro`? | 401 — o livro-caixa do rate-limit não é público |
+| A13 | rate-limit | `[201, 201, 201, 429]` — e agora 429, não 500 |
+| A16 | descadastro elimina de fato | email, organização, órgão, `ip_hash`, `uf` e municípios nulos; `email_hash` virou `removido:<id>` |
+
+Os 15 testes anteriores seguem passando. Total: **20 de 20**.
+
+Evidência independente de que o formulário funciona de ponta a ponta no
+navegador: ao auditar a base encontrei uma inscrição `qa.guardiao.teste@…`
+criada às 12:01 UTC pelo próprio agente do Lovable testando a tela. Registrada
+aqui como prova e removida em seguida.
+
+## Fase 6 — BLOCO D, item 7: links de fonte
+
+`scripts/testes/teste_links_fontes.py`. Critério do prompt respeitado: "abriu ou
+não" não basta — registra código HTTP final, cadeia de redirecionamento, tipo de
+conteúdo e tempo, em user-agent de **desktop e de celular**.
+
+**26 de 26 verificações OK.** Nenhuma fonte fora do ar, nenhuma diferença de
+comportamento entre desktop e celular.
+
+Três redirecionamentos encontrados, dois deles com correção obrigatória no
+painel, porque estavam fixos no código apontando para a URL antiga:
+
+| Link | Cadeia | Destino real |
+| --- | --- | --- |
+| MPF, Sala de Atendimento ao Cidadão | 302 → 301 | `https://www.mpf.mp.br/servicos/mpf-servicos` |
+| Fala.BR | 301 → 301 | `https://falabr.cgu.gov.br/web/home` |
+| FUNAI GeoServer | 302 | `.../geoserver/web/?0` (cosmético, sem ação) |
+
+## Fase 7 — controle de versão
+
+Achado da Fase 0 resolvido: o repositório **não era um repositório git**. Sem
+histórico, sem commit, e a instrução "revisado antes de qualquer commit" não
+tinha onde se ancorar — além de a alegação de replicabilidade do edital ficar
+sem lastro.
+
+`git init` local, sem remoto e sem push. Antes de commitar, varredura por
+segredo nos arquivos rastreados: **nenhum JWT** em nenhum arquivo versionado; as
+únicas ocorrências de `service_role` são o nome do papel do Postgres em SQL e em
+documentação, o que é correto. `.env` continua fora, pelo `.gitignore`.
+Acrescentado `.gitattributes` para normalizar fim de linha.
+
+Commit `8439991`, 54 arquivos.

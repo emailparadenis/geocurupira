@@ -59,56 +59,101 @@ Todas as URLs abaixo foram verificadas por busca em agosto de 2026. Se alguma re
 
 ## 4. Estado atual do repositório
 
-Atualizado em 2026-08-24. A infraestrutura de banco ESTÁ aplicada: por decisão
-de custo, o projeto vive no **schema dedicado `guardiao`** do projeto Supabase
-existente `ordemcronologica` (ref `akrpeobnleeearqfgwew`, sa-east-1, PG 17),
-em vez de um projeto próprio (US$ 10/mês). As 8 migrações (`guardiao_0001..0008`)
-foram aplicadas via MCP e os arquivos em `supabase/migrations/` espelham o banco.
-O schema `guardiao` está exposto na API REST (junto com os schemas do outro app).
+Atualizado em **2026-08-25, 12h UTC**. Retrato conferido contra o banco em
+`docs/ESTADO_REAL.md`; trilha de auditoria completa em `docs/SPRINT4_LOG.md`.
 
-Cargas estáticas CONCLUÍDAS em 2026-08-24: `municipio_ibge` = 5.570 municípios
-(malha IBGE 2022 via API de Malhas v3, qualidade intermediária, áreas validadas
-contra valores oficiais) e `area_protegida` = 664 TIs da FUNAI (WFS paginado —
-o WAF bloqueia GetFeature sem `count`; fases reais: Regularizada 494,
-Homologada 17, cobertas pela regra 2). Motor validado fim-a-fim: foco sintético
-na TI Yanomami gerou FOCO_PROXIMO_TI/CRITICA e a reexecução foi idempotente;
-o alerta de teste está em `alerta_gerado_arquivo`. Nota: a validação antiga
-"TI ≈ 780" não vale para o layer `tis_poligonais`, que serve 664 polígonos.
+### Onde o projeto vive
 
-Prompt 3 (2026-08-24, madrugada): primeira carga INPE real — 13.590 focos
-AQUA_M-T de agosto (satélite de referência; filtro `--satelites`, default
-AQUA_M-T — o CSV mensal traz TODOS os satélites, 443k linhas, e GOES-19
-redetecta o mesmo fogo a cada 10 min). `municipio_ibge` vem do próprio CSV
-(`municipio_id`); `uf` via RPC `enriquecer_focos()` (migração 0009, que também
-criou os índices GiST funcionais em `(geom::geography)` — `explain analyze`
-confirma Index Scan, sem Seq Scan). Edge Function `motor_alertas` v2 publicada
-(guard por claim `role=service_role` — comparar bytes da env não funciona) e
-executada em produção: 119 alertas REINCIDENCIA_H3 reais no arco do
-desmatamento (MT 54, PA 31, AM 20; Altamira, São Félix do Xingu, Novo
-Progresso, Colniza, Apuí, Lábrea). pg_cron ativo: `guardiao_motor_sql` xx:05
-(provisório, SQL direto), refreshes das MVs xx:20/xx:25. Upgrade do motor para
-o caminho HTTP+Vault: `docs/DEPLOYMENT.md` §8.
+Por decisão de custo, no **schema dedicado `guardiao`** do projeto Supabase
+existente `ordemcronologica` (ref `akrpeobnleeearqfgwew`, sa-east-1, PG 17.6),
+em vez de um projeto próprio a US$ 10/mês. O schema está exposto na API REST, e
+**toda chamada precisa do header `Accept-Profile: guardiao`** (e
+`Content-Profile: guardiao` na escrita). Nada é herdado do `public`: grants e
+policies são todos explícitos.
 
-IMPORTANTE — h3-pg não existe nas builds PG17 do Supabase. O cálculo H3 res 8
-mora na ingestão (pacote Python `h3`, validado por roundtrip); `foco_calor.h3_res8`
-é text NOT NULL. Dedup e reincidência mantêm a mesma semântica.
+**20 migrações** (`guardiao_0001..0020`) aplicadas via MCP. Os arquivos em
+`supabase/migrations/` espelham o banco byte a byte — o espelhamento é feito
+baixando o texto de `supabase_migrations.schema_migrations`, não redigitando.
 
-O que já existe neste repositório:
+O repositório **agora está sob git** (init local em 25/08, sem remoto). Antes
+não estava, o que deixava a alegação de replicabilidade do edital sem lastro.
 
-- Schema completo em `supabase/migrations/`, cinco migrações numeradas
-- Scripts de ingestão em `scripts/`, prontos para rodar localmente ou via GitHub Actions
-- Edge Function do motor de alertas em `supabase/functions/motor_alertas/`
-- Workflows GitHub Actions em `.github/workflows/`, com cron configurado
-- Documentação técnica em `docs/`
+### Dados carregados
 
-O que falta e é o próximo trabalho:
+| Tabela | Linhas | Observação |
+| --- | --- | --- |
+| `foco_calor` | **143.978** | 01/08/2025 a 24/08/2026, 13 meses, satélite de referência AQUA_M-T |
+| `area_protegida` | **664** | Todas TI, camada nacional `tis_poligonais` da FUNAI |
+| `municipio_ibge` | **5.570** | Malha IBGE 2022, API de Malhas v3 |
+| `auto_infracao_ibama` | **13.692** | 25/08/2025 a 22/08/2026; 13.572 georreferenciados |
+| `alerta_gerado` | **246** | 109 FOCO_PROXIMO_TI (81 críticos) + 137 REINCIDENCIA_H3 |
+| `alerta_desmatamento` | 0 | DETER/PRODES não ingerido — regra existe e está dormente |
 
-1. Criar o projeto no Supabase e capturar as variáveis de conexão
-2. Rodar as migrações na ordem numérica
-3. Configurar os secrets do GitHub Actions
-4. Executar o primeiro carregamento manual das camadas estáticas (TIs, UCs, municípios IBGE)
-5. Ativar os workflows agendados
-6. Criar o frontend Lovable consumindo a API do PostgREST
+### Três armadilhas que já custaram caro e vão morder de novo
+
+1. **O dado é NACIONAL, não amazônico.** Com 13 meses de série, o bioma com
+   mais focos é o **Cerrado (39,7%)**, não a Amazônia (34,2%). As 664 TIs são a
+   camada nacional da FUNAI. Nenhum rótulo pode dizer "Amazônia Legal" para
+   descrever o conjunto de dados. O mapa abre centrado na Amazônia por
+   concentração de alertas — isso é enquadramento, não escopo.
+
+2. **O mês corrente está sempre parcial.** Comparar agosto/2026 (dia 1 ao 24,
+   13.590 focos) com o agosto/2025 fechado (18.106) mostraria uma **queda de
+   25% que não existe**. A comparação correta é por janela equivalente — 1 a 24
+   nos dois anos — e dá **alta de 9,5%** (13.590 contra 12.414). `vw_kpi_serie`
+   já faz isso; o painel só precisa não esconder que o mês é parcial.
+
+3. **Os alertas não cobrem a série histórica.** A regra de proximidade opera em
+   janela de 24 horas e a de reincidência em 30 dias; a série retroativa nunca é
+   reprocessada, por desenho. Justapor "246 alertas" e "143.978 focos" sem
+   declarar a janela de cada um induz a erro. E **nenhum número pode ser fixado
+   no código**: o total foi de 228 para 246 sozinho, durante o próprio sprint,
+   quando o cron rodou depois da carga histórica.
+
+### h3-pg não existe nas builds PG17 do Supabase
+
+O cálculo H3 resolução 8 mora na ingestão (pacote Python `h3`, ordem lat/lng
+validada por roundtrip); `foco_calor.h3_res8` é `text not null`. O centroide de
+reincidência usa `st_centroid(st_collect(geom))` dos próprios focos. Dedup e
+reincidência mantêm a mesma semântica.
+
+### Cadastro público "Seja um Guardião" (migrações 0016, 0018, 0020)
+
+Três perfis (cidadão, liderança, instituição), double opt-in, granularidade
+geográfica no município — **a tabela não tem, e não pode ganhar, coluna de
+geometria**, e há teste que verifica a ausência a cada execução. Escrita só pela
+anon key, com três trancas independentes: policy RLS com `with check`, grant de
+INSERT **por coluna** e gatilho que reescreve todo campo de controle no
+servidor. Captcha por prova de trabalho sha256 dentro do Postgres, sem terceiro
+e sem secret novo. Decisões em `docs/BLOCO_A_CADASTRO.md`, texto de
+consentimento em `docs/TEXTO_LGPD_CADASTRO.md`.
+
+Auditoria independente derrubou duas propriedades declaradas e ambas foram
+corrigidas na 0018: a cota de rate-limit era consumida de forma diferente por
+email novo e por email já inscrito (oráculo de pertencimento), e uma corrida
+deliberada devolvia 409/23505, que só aparece para email inexistente. Detalhe e
+evidência em `docs/SPRINT4_LOG.md`.
+
+**Verificado em produção e que vale para qualquer código futuro que leia IP:**
+a Cloudflare **acrescenta** o IP real ao final do `x-forwarded-for` em vez de
+substituir a cadeia. Pegar o primeiro elemento é pegar o que o atacante
+escreveu. Use `cf-connecting-ip` (forjá-lo devolve 403 na própria borda) e, como
+reserva, o **último** elemento do XFF.
+
+### Automação
+
+pg_cron ativo: `guardiao_motor_sql` (xx:05, SQL direto — provisório),
+refreshes das MVs em xx:20, xx:25, xx:35 e xx:40, e
+`guardiao_expurgo_inscricoes` às 03:17. Upgrade do motor para o caminho
+HTTP+Vault: `docs/DEPLOYMENT.md` §8.
+
+### Frontend
+
+Projeto Lovable `71254537-1b5e-476d-8822-60f35e18f661`, React + MapLibre GL JS,
+consumindo o PostgREST só com a anon key. Os invariantes do projeto estão
+gravados no *project knowledge* do Lovable, para não se perderem entre sessões.
+**Pendência de replicabilidade: o código do frontend ainda não está neste
+repositório**, com caminho de build autônomo fora da plataforma.
 
 ## 5. Decisões arquiteturais registradas
 
@@ -216,11 +261,32 @@ jobs `guardiao_*` já estão ativos; o upgrade para o caminho HTTP usa o Vault
 
 ## 8. Backlog priorizado
 
-Estado em 25/08/2026 (Sprint 4): itens 1, 2 e 3 CONCLUÍDOS (infra + cargas
-IBGE/FUNAI/INPE/IBAMA + motor validado com 228 alertas reais); item 6
-CONCLUÍDO em versão 1 (painel Lovable com dados reais, projeto 71254537);
-itens 4 (DETER), 5 (ICMBio), 7 (email) e 8 (dados.gov.br — ELIMINATÓRIO)
-permanecem abertos. Lista original mantida como referência:
+Estado em 25/08/2026, 12h UTC. CONCLUÍDOS: itens 1, 2 e 3 (infra, cargas
+IBGE/FUNAI/INPE/IBAMA, motor validado com 246 alertas reais) e item 6 em
+versão 2 (painel Lovable com dados reais, cadastro público, série histórica
+de 13 meses, três camadas de mapa). ABERTOS: item 4 (DETER), item 5 (ICMBio),
+item 7 (email — bloqueia a utilidade real do cadastro) e item 8 (dados.gov.br,
+**ELIMINATÓRIO** para a admissibilidade).
+
+Acrescentados ao backlog nesta rodada:
+
+9.  **Versionar o frontend neste repositório**, com build autônomo
+    (`npm run build`) fora da plataforma Lovable. Sem isso, o critério de
+    replicabilidade do edital fica pela metade.
+10. **Rotacionar a `SUPABASE_SERVICE_ROLE_KEY`** (dono: Denis). A chave
+    transitou pela área de transferência.
+11. **Mover o sal do `email_hash` para o Vault.** Hoje é literal numa migração
+    de um repositório MIT. O risco foi muito reduzido pela 0018 — o hash é
+    destruído no descadastro — mas segue sendo hash de PII com sal público.
+12. **Endurecer o `pg_net`** no banco compartilhado: `net.http_post` está com
+    EXECUTE para PUBLIC (default do Supabase). **Não** foi mexido de propósito,
+    porque o banco é compartilhado com a aplicação `ordemcronologica` e a
+    mudança poderia derrubá-la. Decisão do Denis.
+13. **Sanitizar `notificacao.detalhe_erro`** antes de o Resend entrar: mensagens
+    SMTP do tipo `550 <fulano@org.br> user unknown` colocariam email em claro
+    numa coluna de log.
+
+Lista original mantida como referência:
 
 1. **Sanidade da infraestrutura.** Rodar as migrações, ingerir FUNAI e IBGE, validar que `select count(*) from area_protegida where tipo = 'TI'` retorna próximo de 780 (número aproximado de TIs no Brasil).
 
