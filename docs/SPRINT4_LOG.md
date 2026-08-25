@@ -1222,3 +1222,102 @@ correntes do ecossistema React/TanStack/MapLibre.
 Isso é o que sustenta a alegação de replicabilidade do edital. Antes desta
 cópia, o repositório declarava licença MIT e o painel dizia "qualquer pessoa
 pode copiar, adaptar e redistribuir" — sem que houvesse de onde copiar.
+
+## Fase 14 — reverificação do veto
+
+**VEREDITO FINAL: APROVADO COM RESSALVAS. Veto levantado.**
+
+As sete condições passaram, duas com folga muito maior que a exigida. O
+auditor refez toda a aritmética de contraste do zero, porque o fundo dos cards
+mudou de `rgba(255,255,255,.92)` para `rgba(246,250,249,.88)` entre a
+reprovação e a reverificação — a luminância caiu 5,2% e **todas** as razões
+sobre card precisavam ser recalculadas, não só as do achado original.
+
+| Condição | Situação | Evidência |
+| --- | --- | --- |
+| B1 — seletores esquecidos no modo claro | **PASSOU** | `.detail-text` de **2,74:1 → 12,35:1**; `.freshness p` de **3,53 → 12,35**; `.detail-section h3` de **4,19 → 18,88** |
+| B2 — `inert` no painel recolhido | **PASSOU** | E não quebra o desktop: `compacto` só é `true` abaixo de 1050 px |
+| B3 — botão em coluna | **PASSOU** | Altura resultante 49,2 px, acima dos 44 |
+| B4 — foco, `readOnly`, combobox, setas, região viva | **PASSOU** | Operável do começo ao fim por teclado |
+| G1 — vidro escurecido, `--text-muted` clareado | **PASSOU** | `.kpi dt` sobre nuvem NASA de **2,45 → 5,42:1**; `.app-header-title p` de **3,59 → 7,16:1** |
+| G2 — gráfico sem falsa promessa de interação | **PASSOU** | 13 paradas de tabulação removidas; tabela `sr-only` semanticamente correta |
+| G3 — `aria-disabled` no envio | **PASSOU** | Com ressalva de contraste (R2) |
+
+**Resposta à pergunta que mais importava — nenhum texto caiu abaixo de AA com
+o fundo novo.** A menor razão do modo claro inteiro é 5,54:1 (`.acao-link`).
+E o escurecimento do vidro não teve efeito cruzado no modo claro: verificado por
+especificidade, `[data-camada="claro"] .glass` redeclara as quatro propriedades
+que a regra base define, então nada da base atravessa.
+
+### O auditor corrigiu a si mesmo
+
+Registro com destaque porque é o que dá valor ao processo. Na primeira rodada ele
+escreveu que o scrim dos controles do MapLibre "está correto", **apoiado no
+comentário do CSS, sem medir**. Mediu na reverificação:
+
+| Elemento | Texto | Fundo efetivo | Razão |
+| --- | --- | --- | --- |
+| `.maplibregl-ctrl-attrib` e seus links | `#b4b7b7` | `#6A6A6A` | **2,68:1** |
+| `.maplibregl-ctrl-scale` | `#c2c5c7` | `#6A6A6A` | **3,12:1** |
+
+É a **atribuição obrigatória das fontes** — OSM, CARTO, NASA — e a escala do
+mapa. Obrigação de licença ilegível é problema de licença, não só de
+acessibilidade. Corrigido na rodada final com scrim `.82`, medido em 7,01:1 e
+8,16:1.
+
+### O que a própria correção produziu ou expôs
+
+**R2 — `aria-disabled` é focalizável, e por isso perdeu a isenção.** Enquanto os
+botões eram `disabled`, a regra de contraste os isentava explicitamente como
+"componente inativo". Passaram a `aria-disabled`, focalizáveis **de propósito**,
+e a isenção ficou frágil: `opacity: 0.5` dá **3,43:1** e `0.55` dá **3,89:1**.
+Não é regressão de pixels — a opacidade sempre foi essa. É a isenção que deixou
+de valer quando o botão passou a ser alcançável.
+
+**R3 — a correção do gráfico tirou função de quem mais precisa dela.** Ao remover
+`tabIndex`/`role="button"` dos alvos, o `onTouchStart` foi junto. O equivalente
+que entrou é a tabela, mas ela é `sr-only`. Resultado: **o usuário vidente de
+celular — o público principal deste painel — perdeu a leitura mês a mês.** Antes
+tinha um alvo pequeno demais, mas funcional; depois, nada. Não é falha de norma,
+é perda de função. Corrigido trocando a tabela invisível por um `<details>`
+visível, que serve os dois públicos de uma vez.
+
+**R4 — armadilha latente, e é a mais perigosa da lista.** As três regras novas
+`[data-camada="claro"] .form-campo input / select / .form-resultados button` são
+**CSS morto hoje**, porque `/seja-guardiao` nunca recebe `data-camada`. Mas
+mostram a intenção de levar o modo claro ao formulário. No dia em que isso
+acontecer, três cores fixas do tema escuro entram em cena sobre vidro claro:
+
+| Elemento | Cor fixa | Razão | Estado |
+| --- | --- | --- | --- |
+| `.form-erro-envio` | `#f6d9dd` | **1,14:1** | invisível |
+| `.form-erro` | `#f0a9b3` | **1,68:1** | invisível |
+| `.form-pendencia` | `#d8b26a` | **1,77:1** | invisível |
+
+Mensagem de erro invisível num formulário é pior que erro nenhum. Fica
+registrado como **pré-requisito obrigatório** da persistência do modo claro.
+
+### Confirmado corrigido
+
+`/descadastrar` deixou de chamar a RPC no carregamento. `automatico={false}`,
+estado `aguardando`, botão "Confirmar cancelamento" e aviso que diz, com todas
+as letras: *"Esta página ainda não cancelou seu cadastro. (…) A ação só começa
+depois do clique no botão abaixo."* Scanners de link de provedores de email não
+descadastram mais ninguém.
+
+Ressalva registrada e encaminhada: `/confirmar` segue automática. A assimetria
+de risco justifica — confirmar por engano é inócuo, cancelar não —, mas um
+scanner de link **pode confirmar uma inscrição sozinho**, o que enfraquece a
+prova de consentimento perante a LGPD. Item aberto.
+
+### O defeito de maior valor por linha que resta
+
+`<SerieCards />` continua antes de `<FilterBar />` e da lista. **Dois auditores
+independentes convergiram nisso** — o de acessibilidade (M6) e o de design (T2).
+Em 360×640 o sheet recolhido tem ~192 px; menos a alça e o cabeçalho sobram
+~108 px, ocupados pela faixa de série histórica: a pessoa abre o painel de
+alertas de fogo e **não vê alerta nenhum** antes de expandir.
+
+Não é falha de norma e não manteve a reprovação. Mas a correção é mover uma
+linha de JSX, e por isso deveria ser o primeiro item do ciclo seguinte, não o
+quinto.
