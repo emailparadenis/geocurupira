@@ -216,11 +216,38 @@ do `CLAUDE.md`: sanitizar `notificacao.detalhe_erro`, porque mensagens SMTP do
 tipo `550 <fulano@org.br> user unknown` colocariam email em claro numa coluna de
 log.
 
+### 12.1-bis A retenção acompanha o estado do envio, e isso é proposital
+
+`guardiao.parametro.envio_email_ativo` vale `false` hoje. Enquanto valer:
+
+- a inscrição pendente vive **90 dias**, não 72 horas;
+- o painel lê `guardiao.vw_estado_envio` e exibe o texto que diz, com todas as
+  letras, que **nenhuma mensagem saiu do sistema**.
+
+A janela de 72 horas do double opt-in só faz sentido quando existe alguém para
+enviar o convite. Antes da migração 0021 o sistema afirmava ter enviado um email
+que ninguém enviava e apagava o cadastro 72 horas depois — quem confiasse era
+descartado em silêncio, sem nunca ter tido a chance de confirmar.
+
+**Ao ligar o Resend, execute na mesma janela de manutenção:**
+
+```sql
+update guardiao.parametro
+   set valor = 'true', atualizado_em = now()
+ where chave = 'envio_email_ativo';
+```
+
+A partir daí a retenção volta a 72 horas **para inscrições novas** — o
+`expira_em` das já existentes foi gravado na inserção e não muda sozinho. Se
+houver cadastros parados de antes, envie a eles o convite de confirmação antes
+de encurtar qualquer prazo. Encurtar retroativamente apagaria justamente quem
+esperou mais.
+
 ### 12.2 Rotinas automáticas
 
 | Job | Horário (UTC) | O que faz |
 | --- | --- | --- |
-| `guardiao_expurgo_inscricoes` | 03:17 diário | Apaga cadastro pendente não confirmado após 72 h; apaga registro de descadastro com mais de 90 dias; limpa o livro-caixa de tentativas e os desafios expirados |
+| `guardiao_expurgo_inscricoes` | 03:17 diário | Apaga cadastro pendente cujo `expira_em` já passou — **90 dias enquanto `envio_email_ativo` for `false`, 72 horas depois que ele virar `true`**; apaga registro de descadastro com mais de 90 dias; limpa o livro-caixa de tentativas e os desafios expirados |
 
 A função devolve JSON com a contagem de cada expurgo. Para conferir o efeito de
 uma execução: `select guardiao.expurgar_inscricoes();` com a service key.

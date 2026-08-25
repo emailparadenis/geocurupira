@@ -98,7 +98,7 @@ formulário viraria um oráculo: "este email está na base de defensores?".
 
 ## 7. Double opt-in
 
-O registro nasce `pendente` e expira em 72 horas. Só `confirmado` recebe
+O registro nasce `pendente`. Só `confirmado` recebe
 notificação. `guardiao.confirmar_inscricao(token)` é chamável pela anon key e
 devolve mensagem genérica para token inválido (testes A14 e A15). A rotina
 `guardiao.expurgar_inscricoes()` roda no cron `guardiao_expurgo_inscricoes`
@@ -111,7 +111,9 @@ devolve mensagem genérica para token inválido (testes A14 e A15). A rotina
   `consentimento_em`. A policy RLS recusa insert sem consentimento (teste A3).
 - **Minimização** (art. 6º, III): email, perfil, abrangência municipal e, para
   instituições, órgão e área de atuação. Nada além.
-- **Retenção**: pendente não confirmado, 72 horas. Confirmado, enquanto durar a
+- **Retenção**: pendente não confirmado, **90 dias enquanto não houver remetente de
+  email**, e 72 horas depois que houver — a janela curta do double opt-in só faz
+  sentido quando existe alguém para enviar o convite. Confirmado, enquanto durar a
   inscrição.
 - **Eliminação** (art. 18, VI): `guardiao.descadastrar_inscricao(token_gestao)`
   apaga email, organização, órgão e área de atuação NA HORA. Sobra o registro
