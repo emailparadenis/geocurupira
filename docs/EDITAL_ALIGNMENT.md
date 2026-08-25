@@ -67,7 +67,7 @@ Externalidades positivas mensuráveis:
 
 ### Replicabilidade e escalabilidade (peso 1)
 
-Código licenciado MIT. Dados derivados sob CC-BY-SA 4.0. README com passo a passo completo. Documentação técnica em `docs/`. Infraestrutura sobre camadas gratuitas ou de baixo custo (Supabase, GitHub Actions, MapLibre GL JS livre; basemaps NASA GIBS — domínio público — e CARTO com atribuição, com alternativa auto-hospedável OpenFreeMap/Protomaps registrada como plano B). Pendência declarada de replicabilidade: versionar o código do frontend neste repositório com build standalone (`npm run build`) fora da plataforma Lovable.
+Código licenciado MIT. Dados derivados sob CC-BY-SA 4.0. README com passo a passo completo. Documentação técnica em `docs/`. Infraestrutura sobre camadas gratuitas ou de baixo custo (Supabase, GitHub Actions, MapLibre GL JS livre; basemaps NASA GIBS — domínio público — e CARTO com atribuição, com alternativa auto-hospedável OpenFreeMap/Protomaps registrada como plano B). Replicabilidade do frontend **verificada de fato em 25/08/2026**, não mais inferida: com Node 24 LTS recém-instalado numa máquina que nunca tinha tido Node, `npm install` resolveu 321 pacotes a partir do `package.json` (sem nenhum lockfile presente) e `npm run build` concluiu com código de saída 0, gerando cliente e SSR completos em `.output/`. A única dependência com cara de plataforma, `@lovable.dev/vite-tanstack-config`, está no registro público do npm sob licença MIT. Ou seja: qualquer pessoa clona, roda dois comandos e tem o painel — sem conta na Lovable, sem chave proprietária.
 
 Um estado ou município interessado em replicar o modelo com seus próprios dados abertos precisa apenas:
 1. Substituir as fontes federais por equivalentes locais quando aplicável

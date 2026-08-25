@@ -144,3 +144,21 @@ Verificado com 10 casos adversariais, todos redigidos sem falso positivo —
 `550 mailbox full` sai intacto. O total de migrações passa de 22 para **23**,
 com o arquivo em `supabase/migrations/0023_sanitiza_detalhe_erro.sql` conferido
 por md5 contra o texto do próprio banco (`9c42965…`).
+
+### O build do espelho deixou de ser inferência
+
+A Sprint 4 afirmou que `frontend/` compila fora da Lovable **sem nunca ter
+rodado o build** — a evidência era uma consulta ao registro do npm. Hoje o
+build rodou de verdade, e é a primeira vez.
+
+| Etapa | Resultado |
+| --- | --- |
+| Node instalado do zero (máquina não tinha) | v24.19.0 LTS, npm 11.17.0 |
+| `npm install` sem nenhum lockfile presente | **321 pacotes**, resolvidos só do `package.json` |
+| `npm run build` | **código de saída 0**, `✓ built in 1.28s` |
+| Saída | cliente + SSR completos, 4,3 MB em `.output/` |
+
+Não haver lockfile torna o teste mais duro, não mais frouxo: a resolução
+partiu apenas das faixas declaradas no `package.json`, que é a situação de
+quem clona o repositório hoje. `package-lock.json` e `.wrangler/` foram para o
+`.gitignore` — são gerados, e o projeto de origem não os tem.
