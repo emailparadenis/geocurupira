@@ -50,3 +50,12 @@ Thumbs.db
 # Logs
 logs/
 *.log
+
+# Build do frontend (TanStack Start / Nitro / Vite)
+frontend/node_modules/
+frontend/dist/
+frontend/.output/
+frontend/.nitro/
+frontend/.tanstack/
+frontend/.vite/
+frontend/src/routeTree.gen.ts

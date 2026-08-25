@@ -1,0 +1,145 @@
+import { useEffect, useMemo, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { zodValidator, fallback } from "@tanstack/zod-adapter";
+import { z } from "zod";
+
+import {
+  alertasQueryOptions,
+  municipiosQueryOptions,
+  tisQueryOptions,
+  ufsQueryOptions,
+  ultimoFocoQueryOptions,
+} from "../lib/api";
+import type { Alerta, CamadaBase } from "../lib/alertas";
+import { MapView } from "../components/MapView";
+import { HeaderGlass } from "../components/HeaderGlass";
+import { AlertsPanel } from "../components/AlertsPanel";
+import { BasemapToggle } from "../components/BasemapToggle";
+
+/*
+ * Estado da lista na URL: UF, prioridade, regra (tipo) e período em dias.
+ * Sem limites no schema — valores fora do esperado caem no padrão.
+ */
+const buscaSchema = z.object({
+  uf: fallback(z.string(), "").default(""),
+  prioridade: fallback(z.string(), "").default(""),
+  tipo: fallback(z.string(), "").default(""),
+  dias: fallback(z.number().int(), 30).default(30),
+});
+
+export const Route = createFileRoute("/")({
+  validateSearch: zodValidator(buscaSchema),
+  head: () => ({
+    meta: [
+      { title: "Guardião da Floresta — Alertas de fogo sobre terras indígenas" },
+      {
+        name: "description",
+        content:
+          "Painel público de alertas de fogo sobre terras indígenas no Brasil, construído sobre dados abertos federais. Mapa vivo, transparente e acessível.",
+      },
+      {
+        property: "og:title",
+        content: "Guardião da Floresta — Alertas de fogo sobre terras indígenas",
+      },
+      {
+        property: "og:description",
+        content:
+          "Painel público de alertas de fogo sobre terras indígenas no Brasil, construído sobre dados abertos federais.",
+      },
+      { property: "og:type", content: "website" },
+    ],
+  }),
+  component: MapPage,
+});
+
+function MapPage() {
+  const busca = Route.useSearch();
+  const [selecionado, setSelecionado] = useState<Alerta | null>(null);
+  const [camada, setCamada] = useState<CamadaBase>("mapa");
+
+  /*
+   * O modo "Claro" é de leitura em campo: o vidro dos cards passa a claro e
+   * a tipografia fica mais generosa. Marcamos a raiz para o CSS reagir.
+   */
+  useEffect(() => {
+    document.documentElement.dataset["camada"] = camada;
+    return () => {
+      delete document.documentElement.dataset["camada"];
+    };
+  }, [camada]);
+
+
+
+  // Filtros válidos aplicados no servidor (querystring PostgREST).
+  const filtros = useMemo(() => {
+    const dias = [1, 7, 30].includes(busca.dias) ? busca.dias : 30;
+    const prioridade = ["CRITICA", "ALTA", "MEDIA", "BAIXA"].includes(
+      busca.prioridade,
+    )
+      ? busca.prioridade
+      : "";
+    const tipo = ["FOCO_PROXIMO_TI", "REINCIDENCIA_H3"].includes(busca.tipo)
+      ? busca.tipo
+      : "";
+    const uf = /^[A-Z]{2}$/.test(busca.uf) ? busca.uf : "";
+    return { uf, prioridade, tipo, dias };
+  }, [busca]);
+
+  const alertasQuery = useQuery(alertasQueryOptions(filtros));
+  const ufsQuery = useQuery(ufsQueryOptions);
+  const tisQuery = useQuery(tisQueryOptions);
+  const ultimoFocoQuery = useQuery(ultimoFocoQueryOptions);
+
+  // Lookup de nomes de municípios: uma chamada com os códigos visíveis.
+  const codigosMunicipios = useMemo(
+    () => [
+      ...new Set(
+        (alertasQuery.data?.alertas ?? [])
+          .map((a) => a.municipio_ibge)
+          .filter(Boolean),
+      ),
+    ],
+    [alertasQuery.data],
+  );
+  const municipiosQuery = useQuery(municipiosQueryOptions(codigosMunicipios));
+  const municipios = useMemo(
+    () =>
+      new Map(
+        (municipiosQuery.data ?? []).map((m) => [m.codigo_ibge, m.nome]),
+      ),
+    [municipiosQuery.data],
+  );
+
+  const alertas = alertasQuery.data?.alertas ?? [];
+
+  return (
+    <main className="relative h-dvh w-full overflow-hidden bg-bg-black">
+      <MapView
+        alertas={alertas}
+        tis={tisQuery.data ?? null}
+        camada={camada}
+        selecionado={selecionado}
+        onSelecionar={setSelecionado}
+      />
+      <div className="top-left-stack">
+        <HeaderGlass dias={filtros.dias} />
+        <BasemapToggle camada={camada} onTrocar={setCamada} />
+      </div>
+      <AlertsPanel
+        alertas={alertas}
+        totalAlertas={alertasQuery.data?.total ?? null}
+        carregando={alertasQuery.isPending}
+        erro={alertasQuery.isError}
+        onTentarDeNovo={() => void alertasQuery.refetch()}
+        municipios={municipios}
+        ufsDisponiveis={ufsQuery.data ?? []}
+        dias={filtros.dias}
+        ultimoFoco={ultimoFocoQuery.data ?? null}
+        carregandoUltimoFoco={ultimoFocoQuery.isPending}
+        selecionado={selecionado}
+        onSelecionar={setSelecionado}
+      />
+    </main>
+  );
+}

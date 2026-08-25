@@ -1,0 +1,291 @@
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+
+import {
+  kpiSerieQueryOptions,
+  serieMensalQueryOptions,
+  tisContagemQueryOptions,
+} from "../lib/api";
+import type { PontoSerie } from "../lib/api";
+import { formatarDataHora } from "../lib/alertas";
+
+/* "2026-08-01" → "agosto/2026" (parsing manual: sem deslocamento de fuso). */
+function mesAno(iso: string): string {
+  const [ano, mes] = iso.slice(0, 7).split("-");
+  const nome = new Intl.DateTimeFormat("pt-BR", {
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(Number(ano), Number(mes) - 1, 1)));
+  return `${nome}/${ano}`;
+}
+
+/* "2026-08-01" → "ago/26" (rótulo curto do gráfico). */
+function mesCurto(iso: string): string {
+  const ano = iso.slice(0, 4);
+  const mes = iso.slice(5, 7);
+  const nome = new Intl.DateTimeFormat("pt-BR", {
+    month: "short",
+    timeZone: "UTC",
+  })
+    .format(new Date(Date.UTC(Number(ano), Number(mes) - 1, 1)))
+    .replace(".", "");
+  return `${nome}/${ano.slice(2)}`;
+}
+
+function dia(iso: string): number {
+  return Number(iso.slice(8, 10));
+}
+
+const num = (v: number) => v.toLocaleString("pt-BR");
+
+/* "2026-08-01" → "agosto de 2026". */
+function mesAnoExtenso(iso: string): string {
+  const [ano, mes] = iso.slice(0, 7).split("-");
+  const nome = new Intl.DateTimeFormat("pt-BR", {
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(Number(ano), Number(mes) - 1, 1)));
+  return `${nome} de ${ano}`;
+}
+
+/* "9,5% a mais" / "9,5% a menos" — sem sinal matemático, para leitura comum. */
+
+function variacaoEmPalavras(atual: number, anterior: number): string | null {
+  if (!anterior) return null;
+  const pct = (atual / anterior - 1) * 100;
+  const valor = Math.abs(pct).toLocaleString("pt-BR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  return `${valor}% ${pct >= 0 ? "a mais" : "a menos"}`;
+}
+
+
+/* ---------- Gráfico de 13 meses ---------- */
+
+const L = 320;
+const A = 132;
+const PAD_X = 14;
+const PAD_TOP = 16;
+const PAD_BOT = 26;
+
+function GraficoSerie({ pontos }: { pontos: PontoSerie[] }) {
+  const [ativo, setAtivo] = useState<number | null>(null);
+
+  const { coordsFocos, coordsTi, indicePico } = useMemo(() => {
+    const max = Math.max(...pontos.map((p) => p.focos), 1);
+    const passo =
+      pontos.length > 1 ? (L - PAD_X * 2) / (pontos.length - 1) : 0;
+    const y = (v: number) =>
+      A - PAD_BOT - (v / max) * (A - PAD_TOP - PAD_BOT);
+    return {
+      coordsFocos: pontos.map((p, i) => [PAD_X + i * passo, y(p.focos)] as const),
+      coordsTi: pontos.map(
+        (p, i) => [PAD_X + i * passo, y(p.focos_em_ti)] as const,
+      ),
+      indicePico: pontos.reduce(
+        (melhor, p, i) => (p.focos > (pontos[melhor]?.focos ?? 0) ? i : melhor),
+        0,
+      ),
+    };
+  }, [pontos]);
+
+  const linha = (c: ReadonlyArray<readonly [number, number]>) =>
+    c.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+
+  const ultimo = pontos.length - 1;
+  const rotulados = new Set([0, indicePico, ultimo]);
+  const p = ativo != null ? pontos[ativo] : null;
+
+  return (
+    <div className="serie-grafico">
+      <svg
+        viewBox={`0 0 ${L} ${A}`}
+        className="serie-svg"
+        role="img"
+        aria-label={`Focos de calor por mês nos últimos ${pontos.length} meses. O último mês está parcial.`}
+      >
+        {/* Total de focos: sólido até o penúltimo mês, tracejado no parcial. */}
+        <polyline
+          className="serie-linha serie-linha--total"
+          points={linha(coordsFocos.slice(0, ultimo))}
+          fill="none"
+        />
+        <polyline
+          className="serie-linha serie-linha--total serie-linha--parcial"
+          points={linha(coordsFocos.slice(ultimo - 1))}
+          fill="none"
+        />
+        <polyline
+          className="serie-linha serie-linha--ti"
+          points={linha(coordsTi.slice(0, ultimo))}
+          fill="none"
+        />
+        <polyline
+          className="serie-linha serie-linha--ti serie-linha--parcial"
+          points={linha(coordsTi.slice(ultimo - 1))}
+          fill="none"
+        />
+
+        {coordsFocos.map(([x, y], i) => (
+          <g key={pontos[i]!.mes}>
+            {rotulados.has(i) && (
+              <text
+                className="serie-rotulo"
+                x={Math.min(Math.max(x, 18), L - 18)}
+                y={A - 8}
+                textAnchor="middle"
+              >
+                {mesCurto(pontos[i]!.mes)}
+              </text>
+            )}
+            <circle
+              className={`serie-ponto${ativo === i ? " serie-ponto--ativo" : ""}`}
+              cx={x}
+              cy={y}
+              r={ativo === i ? 4 : 2.4}
+            />
+            <rect
+              className="serie-alvo"
+              x={x - 11}
+              y={PAD_TOP - 10}
+              width={22}
+              height={A - PAD_TOP - PAD_BOT + 20}
+              tabIndex={0}
+              role="button"
+              aria-label={`${mesAno(pontos[i]!.mes)}: ${num(pontos[i]!.focos)} focos, ${num(pontos[i]!.focos_em_ti)} dentro de terras indígenas${i === ultimo ? " (mês parcial)" : ""}`}
+              onMouseEnter={() => setAtivo(i)}
+              onMouseLeave={() => setAtivo(null)}
+              onFocus={() => setAtivo(i)}
+              onBlur={() => setAtivo(null)}
+              onTouchStart={() => setAtivo(i)}
+            />
+          </g>
+        ))}
+      </svg>
+
+      <p className="serie-tooltip" role="status">
+        {p
+          ? `${mesAno(p.mes)} · ${num(p.focos)} focos · ${num(p.focos_em_ti)} em TI${ativo === ultimo ? " · parcial" : ""}`
+          : "Toque ou passe o mouse sobre um mês"}
+      </p>
+      <p className="serie-legenda">
+        Linha grossa: total de focos. Linha fina: focos dentro de terras
+        indígenas. Traço tracejado: último mês parcial.
+      </p>
+    </div>
+  );
+}
+
+/* ---------- Faixa de cards de série histórica ---------- */
+
+export function SerieCards() {
+  const kpi = useQuery(kpiSerieQueryOptions);
+  const serie = useQuery(serieMensalQueryOptions);
+  const tis = useQuery(tisContagemQueryOptions);
+
+  if (kpi.isPending || serie.isPending) {
+    return (
+      <div className="serie-strip" aria-label="Carregando série histórica">
+        {[0, 1, 2, 3].map((i) => (
+          <div className="glass serie-card" key={i} aria-hidden="true">
+            <span className="skeleton-linha skeleton-linha--titulo" />
+            <span className="skeleton-linha skeleton-linha--meta" />
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (kpi.isError || serie.isError || !kpi.data) {
+    return (
+      <p className="serie-nota" role="alert">
+        A série histórica de focos não pôde ser carregada agora. Nenhum número
+        é exibido sem resposta da base federal.
+      </p>
+    );
+  }
+
+  const d = kpi.data;
+  const pontos = serie.data ?? [];
+  const mesCorrente = mesAno(d.periodo_inicio);
+  const pctTi = d.focos_12_meses_calendario
+    ? (
+        (d.focos_em_ti_12_meses_calendario / d.focos_12_meses_calendario) *
+        100
+      ).toLocaleString("pt-BR", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      })
+    : null;
+
+  return (
+    <section className="serie-bloco" aria-label="Série histórica de focos de calor">
+      <div className="serie-strip">
+        <article className="glass serie-card">
+          <p className="serie-num">
+            <strong>{num(d.focos_periodo)}</strong> focos de calor no Brasil
+          </p>
+          <p className="serie-linha-mes">
+            {dia(d.periodo_inicio)} a {dia(d.dados_ate)} de{" "}
+            {mesAnoExtenso(d.periodo_inicio)} —{" "}
+            <strong>mês ainda em andamento</strong>
+          </p>
+          <p className="serie-apoio">
+            {variacaoEmPalavras(
+              d.focos_periodo,
+              d.focos_periodo_ano_anterior,
+            ) ?? "—"}{" "}
+            que os {num(d.focos_periodo_ano_anterior)} do mesmo período de{" "}
+            {mesAnoExtenso(
+              `${Number(d.periodo_inicio.slice(0, 4)) - 1}${d.periodo_inicio.slice(4)}`,
+            )}
+          </p>
+        </article>
+
+
+        <article className="glass serie-card">
+          <p className="serie-num">
+            <strong>{num(d.focos_12_meses_calendario)}</strong> focos
+          </p>
+          <p className="serie-apoio">
+            12 meses de calendário, de {mesAno(d.janela_12m_inicio)} a{" "}
+            {mesCorrente}
+          </p>
+        </article>
+
+        <article className="glass serie-card">
+          <p className="serie-num">
+            <strong>{num(d.focos_em_ti_12_meses_calendario)}</strong> focos
+            dentro de terras indígenas
+          </p>
+          <p className="serie-apoio">
+            {pctTi ? <strong>{pctTi}%</strong> : "—"} do total do período ·{" "}
+            {tis.data != null ? num(tis.data) : "—"} TIs da camada nacional da
+            FUNAI
+          </p>
+        </article>
+
+        <article className="glass serie-card serie-card--grafico">
+          <p className="serie-apoio">Focos por mês · último mês parcial</p>
+          {pontos.length > 1 ? (
+            <GraficoSerie pontos={pontos} />
+          ) : (
+            <p className="serie-apoio">Série mensal indisponível agora.</p>
+          )}
+        </article>
+      </div>
+
+      <p className="serie-nota">
+        Contamos só os focos do satélite AQUA (sensor MODIS, código AQUA_M-T
+        no INPE). Ele é o satélite de referência: o INPE usa sempre o mesmo
+        satélite para poder comparar um ano com o outro. Se somássemos todos
+        os satélites do Programa Queimadas, o número seria muitas vezes maior,
+        porque vários satélites veem o mesmo incêndio em passagens diferentes
+        e cada passagem vira um registro. Número maior não quer dizer mais
+        fogo. Dados até {formatarDataHora(d.dados_ate)}.
+      </p>
+
+    </section>
+  );
+}
