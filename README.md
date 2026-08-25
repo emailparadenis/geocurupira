@@ -70,13 +70,34 @@ docs/                  # documentação técnica
 
 ## API pública
 
-Disponível hoje (anon key + header `Accept-Profile: guardiao`):
+Os dados derivados são servidos por PostgREST. A chave abaixo é a **anon key**,
+publicável por desenho — ela já vai no bundle do painel e não abre nada que a
+RLS proteja. Sem ela a API devolve 401, e uma "API pública" que ninguém
+consegue chamar não é pública. Copie e cole:
 
-```
-GET https://akrpeobnleeearqfgwew.supabase.co/rest/v1/alerta_gerado?select=id,tipo,prioridade,gatilho,geom,uf,criado_em&order=criado_em.desc&limit=100
+```bash
+ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFrcnBlb2JubGVlZWFycWZnd2V3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4OTM2NzEsImV4cCI6MjA5NDQ2OTY3MX0.kIw5Fuq0M_0CE9umOSeGPJIyNZ1-NPtgn1Ca3O3XTx4"
+
+curl -sS "https://akrpeobnleeearqfgwew.supabase.co/rest/v1/alerta_gerado?select=id,tipo,prioridade,gatilho,geom,uf,criado_em&order=criado_em.desc&limit=100" \
+  -H "Accept-Profile: guardiao" -H "apikey: $ANON"
 ```
 
-GeoJSON das últimas 24h via view `vw_alertas_geojson`; polígonos simplificados de TIs via `vw_tis_mapa`.
+Outras rotas de leitura, com os mesmos dois cabeçalhos:
+
+| Rota | O que devolve |
+| --- | --- |
+| `vw_alertas_geojson` | GeoJSON dos alertas das últimas 24 h |
+| `vw_tis_mapa` | Polígonos das 664 TIs, simplificados no servidor |
+| `vw_kpi_serie` | Uma linha: mês corrente, mesma janela do ano anterior, 12 meses |
+| `mv_serie_focos_mensal` | Série mensal de focos e de focos dentro de TI |
+| `vw_kpi_cobertura` | TIs na base × TIs cobertas pela regra × TIs com fogo dentro |
+| `vw_ufs_alertas` | Contagem de alertas por UF |
+| `vw_estado_envio` | Se o envio de email por parte do sistema já está ativo |
+
+Tudo somente leitura. As tabelas com dado de contato — `comunidade`,
+`notificacao`, `inscricao_alerta`, `desafio_pow`, `tentativa_cadastro` —
+respondem **401** para esta chave. Isso é o comportamento correto, e está
+verificado a cada execução de `scripts/testes/teste_bloco_a_cadastro.py`.
 
 ## Como contribuir
 

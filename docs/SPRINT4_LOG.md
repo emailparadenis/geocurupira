@@ -692,3 +692,190 @@ documentação, o que é correto. `.env` continua fora, pelo `.gitignore`.
 Acrescentado `.gitattributes` para normalizar fim de linha.
 
 Commit `8439991`, 54 arquivos.
+
+## Fase 8 — pareceres F (jurado) e G (linguagem)
+
+Os dois mais duros do painel de especialistas, e os dois que encontraram o pior
+defeito do sprint. Registro com detalhe porque o achado principal é uma falha
+de veracidade cometida por este próprio trabalho.
+
+### O DEFEITO: o formulário prometia um email que ninguém envia, e destruía o cadastro
+
+Encontrado independentemente pelos dois agentes.
+
+A tela de sucesso do cadastro dizia **"Enviamos um email para você. Clique no
+link de confirmação para ativar o cadastro — sem isso ele é apagado em 72
+horas."** Verificado no código e no banco:
+
+- Nenhum código envia esse email. `motor_alertas/index.ts` lê `comunidade`
+  (0 linhas) e **nunca** `inscricao_alerta`. Não há remetente configurado.
+- Mas o cron `guardiao_expurgo_inscricoes`, às 03:17, **apagava mesmo**.
+
+Ou seja: quem se cadastrasse leria que recebeu uma mensagem inexistente,
+esperaria por ela, e teria o cadastro destruído em silêncio 72 horas depois.
+Um triturador educado.
+
+O agravante é de método, não de código. O projeto havia escrito, no próprio
+`TEXTO_LGPD_CADASTRO.md`, o invariante *"proibido qualquer texto que afirme ou
+sugira que alertas já estão sendo enviados"* — e violou o mesmo princípio uma
+camada acima, com o email de confirmação. A regra existia e não foi aplicada ao
+degrau anterior.
+
+**Corrigido na raiz, migração 0021**, não só no texto:
+
+- Tabela `guardiao.parametro` com `envio_email_ativo = false`, e a view pública
+  `vw_estado_envio` para o painel ler antes de escolher o texto da tela.
+- O gatilho passou a calcular `expira_em` como **90 dias** enquanto não houver
+  remetente, e 72 horas quando houver. A janela de double opt-in só faz sentido
+  quando existe alguém para enviar o convite.
+- Texto de consentimento reescrito na versão **v2-2026-08**, com a policy RLS
+  subindo junto — o próprio documento estabelece que mudar o texto sem subir a
+  versão produz consentimento gravado sob rótulo de um texto que ninguém leu.
+
+### Agente G — três frases do consentimento que a arquitetura desmentia
+
+| Afirmação | Por que era falsa |
+| --- | --- |
+| "não compartilhamos com ninguém" | Há operadores: Supabase (armazena) e Resend (enviará, com transferência internacional, arts. 33 a 36) |
+| "não armazenamos a sua localização" | O sistema grava `ip_hash` e uma linha em `tentativa_cadastro` a cada tentativa; IP é dado pessoal |
+| "fica só um registro sem identificação" | O que fica é `email_hash`, pseudonimizado e reversível por força bruta — dado pessoal na leitura do art. 12 |
+
+Mais: faltava **canal de contato literal** (art. 9º, IV e art. 41 — remeter a
+outra página não cumpre), faltavam portabilidade, revogação e reclamação à
+ANPD entre os direitos listados, e faltava o prazo do registro residual.
+
+Um ponto do parecer G **não procede**: ele afirmou que não existe rotina de
+expurgo de `tentativa_cadastro`. Existe, na migração 0018 —
+`delete ... where criado_em < now() - interval '2 days'`. O agente leu a 0016 e
+não a 0018. Registrado para o log não herdar o erro.
+
+Todo o resto foi acatado. `docs/TEXTO_LGPD_CADASTRO.md` reescrito por completo.
+Ficou **uma pendência bloqueante deliberadamente visível**: o endereço de
+contato do responsável aparece como `[EMAIL DE CONTATO A DEFINIR]`, em destaque,
+no documento e no painel. É decisão do Denis qual endereço publicar, e é melhor
+a lacuna aparecer do que fingir que o canal existe.
+
+### Agente G — o texto de encaminhamento não servia a um procurador
+
+Faltavam quatro informações sem as quais o MPF não abre procedimento:
+**identificador do alerta** (existe no banco e não era exibido — sem ele o
+destinatário não tem como responder nem perceber que recebeu a mesma ocorrência
+de cinco remetentes), **fuso horário** (o dado é UTC; renderizado no fuso do
+navegador, o mesmo alerta chega com hora diferente para cada remetente),
+**datum das coordenadas** (SIRGAS 2000 / EPSG:4674) e **quem está enviando**.
+
+E havia um modelo só, quando **137 dos 246 alertas são de reincidência e não
+têm terra indígena associada** — usar o modelo de TI para eles produziria campo
+vazio ou, pior, preenchido por engano. Passaram a ser dois modelos, escolhidos
+por tipo de alerta, ambos com a ressalva de que foco de calor não mede área
+queimada, não distingue queima autorizada e não identifica autoria, e ambos
+declarando o critério da regra que os disparou.
+
+### Agente F — o jurado: nota 2,43 de 5
+
+Verificou antes de pontuar, e os três achados que mais custam nota são todos de
+veracidade, num projeto cuja disciplina de veracidade é o melhor argumento que
+ele tem:
+
+| Verificação | Resultado |
+| --- | --- |
+| Painel indicado como público | **HTTP 302 → tela de login do Lovable.** Não abre |
+| Projeto no Lovable | `is_published: false`, visibilidade privada |
+| "API pública" do README | **HTTP 401.** A anon key não estava em lugar nenhum do repositório |
+| Repositório | 1 commit local, **sem remoto**. Não existe repositório público |
+| Frontend versionado | Não. 34 arquivos vivem só no Lovable |
+| Quem envia o email de confirmação | **Ninguém** |
+| Licença do Felt (alegada em DESIGN_TOKENS §12) | **Confere.** Embed só em plano pago; Personal proíbe uso institucional |
+
+Notas: apresentação 2,0 · inovação 3,0 · relevância 3,0 · benefício social 2,0 ·
+replicabilidade 2,0. **Média ponderada 2,43.** Veredito: *descartado na
+triagem*, e não por mérito técnico — pelo item 6.3, o cadastro no dados.gov.br,
+que é requisito de **admissibilidade** e não está feito.
+
+Ele estimou que as três correções — publicar o painel, publicar o repositório
+com o frontend, consertar a mentira do formulário — levariam a nota a ~3,6
+**sem uma linha de funcionalidade nova**. É a distância entre o que o projeto é
+e o que ele consegue provar.
+
+#### Corrigido nesta rodada, a partir do parecer F
+
+- **README, "API pública"**: a chave anon agora está publicada com um `curl`
+  pronto para colar. Verificado: `alerta_gerado`, `vw_kpi_cobertura` e
+  `vw_estado_envio` devolvem **200**; `inscricao_alerta` devolve **401**.
+  Uma API pública que ninguém consegue chamar não é pública.
+- **`CLAUDE.md` §1 e §2**: continham as duas frases que o projeto passou um
+  sprint inteiro retratando — "cruza cinco camadas federais" e "na Amazônia
+  Legal". É o primeiro arquivo que um jurado abre no repositório; encontrar ali
+  a versão inflada faz desconfiar de tudo o que os outros documentos
+  corrigiram. Custa mais caro do que se a correção nunca tivesse sido feita.
+- **`DEPLOYMENT.md` §1.3**: mandava o replicador ativar as extensões `h3` e
+  `h3_postgis`, que a própria migração 0001 declara **não existirem** no PG17
+  do Supabase, dez linhas acima no mesmo arquivo. O replicador travaria no
+  primeiro passo e concluiria que o projeto está quebrado.
+- **`ARCHITECTURE.md`**: o diagrama desenhava `ingest_deter`, que não existe.
+  Trocado por `ingest_ibge`, que existe, e acrescentada tabela declarando quais
+  scripts existem e quais faltam.
+- **KPI "664 terras indígenas monitoradas"**: falso. A regra de proximidade só
+  alcança as fases Regularizada e Homologada — **511**. Havia 153 polígonos
+  (23%) exibidos como monitorados sem nenhuma regra olhando para eles. View
+  nova `vw_kpi_cobertura` separa "na base" de "cobertas pela regra", e traz
+  `tis_com_fogo_dentro = 21`, que é contagem de **evento** e não de pixel de
+  satélite — número menor e muito mais forte.
+- **`EDITAL_ALIGNMENT.md`**: acrescentada a comparação nominal com o
+  **BDQueimadas do INPE**, que já filtra foco por terra indígena e já oferece
+  assinatura de alerta. Era a omissão mais grave dos dez documentos: a
+  documentação chamava os portais oficiais de "visualização passiva" sem nunca
+  nomear o concorrente mais próximo. A resposta existe e é boa — classificação
+  por gravidade, reincidência H3, peça de encaminhamento pronta, API de dados
+  derivados — mas precisava estar escrita antes que o jurado formulasse a
+  pergunta.
+- **Aviso do item 6.3** movido para o topo do `EDITAL_ALIGNMENT.md`, com a
+  palavra "eliminatória" em destaque e a orientação de fazer com semanas de
+  antecedência, porque a homologação depende de terceiro.
+- **"Órgãos parceiros"**: o botão desabilitado dizia "Função em desenvolvimento
+  em conjunto com os órgãos parceiros". **Não há parceria com MPF, FUNAI ou
+  IBAMA.** Somado a um botão chamado "Enviar Alerta" e ao selo "Fontes oficiais
+  conectadas", o conjunto montava um quadro de sistema já integrado a órgãos
+  federais. Todos os três corrigidos.
+
+#### Parecer específico sobre o Felt Maps (item 6 do mandato de F)
+
+**Assinar um plano pago do Felt comprometeria a replicabilidade? Sim.** Três
+razões, na ordem em que pesam:
+
+1. O projeto **fixou por escrito** o critério "licença antes de estética" e o
+   aplicou para matar o Mapbox e o EOX Sentinel-2, que era visualmente muito
+   superior. Assinar o Felt logo depois faria a banca ler o critério como
+   retórica de conveniência. Ser pego contradizendo a própria régua custa mais
+   que qualquer ganho visual.
+2. O embed exige contrato **anual, com preço não publicado**. Um replicador não
+   consegue nem estimar o custo. "Replicável mediante contrato anual de valor
+   não divulgado com fornecedor estrangeiro" não é replicável no sentido do
+   item 8.2.
+3. Não há ganho compensatório: o painel em MapLibre já entrega mapa, clustering,
+   três camadas base e as animações que se queria imitar.
+
+A recomendação de `DESIGN_TOKENS.md` §12 fica mantida e **não é reaberta**.
+
+#### O que o parecer F registrou como acima da média
+
+Vale constar, porque o mesmo agente que deu 2,43 escreveu isto:
+
+1. Um documento cuja função é **desmentir os outros documentos**
+   (`ESTADO_REAL.md`, com tabela "Documentação × banco" listando onde o README
+   mentia, inclusive contra a versão anterior de si mesmo).
+2. A auditoria que **achou o erro que invertia o sinal** — a comparação de
+   janela equivalente.
+3. O **rigor geográfico** de descobrir que a base é nacional, que o Cerrado
+   lidera, e vetar o rótulo "Amazônia" em todos os dados — inclusive registrando
+   que recortar por 9 UFs inteiras não é a Amazônia Legal.
+4. A **minimização de dado como requisito de segurança física com teste
+   automatizado**: a tabela de inscrição não tem coluna de geometria, e o teste
+   A17 verifica a ausência a cada execução para que ninguém a acrescente por
+   descuido.
+5. A segurança do formulário **quebrada por dentro e consertada**.
+6. **"O que este painel NÃO faz" como seção de destaque na interface pública.**
+
+E o paradoxo que fecha o parecer: *a disciplina de veracidade deste repositório
+é o melhor argumento que ele tem, e as três coisas que mais lhe custam nota são
+todas falhas de veracidade.*

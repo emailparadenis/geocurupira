@@ -10,7 +10,30 @@ Autor: Denis Moura de Oliveira Rocha (SEFAZ-AM), Mestrando FGV em Gestão e Pol�
 
 Objetivo: gerar alertas dirigidos a comunidades tradicionais, defensores ambientais, MPF e FUNAI quando focos de calor, alertas de desmatamento e autos de infração ambiental convergem sobre terras indígenas homologadas, unidades de conservação de proteção integral e imóveis rurais com histórico de reincidência.
 
-Diferencial em relação a painéis oficiais existentes: os portais atuais (TerraBrasilis, painéis do IBAMA) são visualização passiva. O Guardião da Floresta cruza cinco camadas federais em um motor de regras espaciais que gera alertas acionáveis com destinatário institucional definido.
+Cobertura: a base de focos é **nacional** e cobre todos os biomas. No período
+monitorado o Cerrado concentra 39,7% dos focos e a Amazônia 34,2%. As regras de
+desmatamento (DETER/PRODES) e de unidades de conservação (ICMBio) estão
+implementadas no motor e **dormentes por ausência de dado ingerido**.
+
+Diferencial em relação a painéis oficiais existentes — e o BDQueimadas do INPE
+precisa ser nomeado, porque é o concorrente mais próximo e a banca vai
+perguntar. O BDQueimadas já filtra foco por terra indígena e já oferece
+assinatura de alerta por email. O que ele **não** faz, e este projeto faz:
+
+1. **Classifica por severidade** — fogo dentro do limite da TI é CRÍTICA, fogo
+   a até 5 km é ALTA. O portal entrega ponto no mapa, não juízo de gravidade.
+2. **Detecta reincidência** — 3 ou mais focos na mesma célula H3 de 0,74 km² em
+   30 dias viram alerta próprio. Nenhum painel federal produz essa leitura, e
+   ela é 137 dos 246 alertas de hoje.
+3. **Prepara a peça de encaminhamento** — texto pronto, com identificador do
+   alerta, datum das coordenadas, critério da regra e ressalva de que foco de
+   calor não prova autoria, endereçado ao canal oficial de cada órgão.
+4. **Publica os dados derivados em API aberta** — o alerta classificado vira
+   insumo para terceiros, não só pixel para humano olhar.
+
+O motor cruza hoje **quatro camadas federais carregadas** (INPE, FUNAI, IBGE e
+IBAMA, esta última como camada de apoio sem regra própria). A arquitetura foi
+desenhada para seis; o estado de cada uma é declarado no painel e aqui.
 
 ## 2. Alinhamento com o rubric do edital
 
@@ -20,8 +43,8 @@ O rubric do edital (item 8.2) concentra 60% do peso em relevância/impacto (peso
 | --- | --- |
 | Apresentação e usabilidade (1) | Painel MapLibre GL com filtros contextuais, cards de alerta com ação institucional embutida |
 | Inovação e originalidade (1) | Composição inédita de INPE, IBAMA, FUNAI, ICMBio e IBGE em motor de regras espaciais |
-| Relevância e impacto (2) | Proteção de defensores ambientais e comunidades tradicionais na Amazônia Legal |
-| Benefício para a sociedade (2) | Encaminhamento direto a MPF, FUNAI e associações comunitárias |
+| Relevância e impacto (2) | Proteção de defensores ambientais e comunidades tradicionais em terras indígenas de todo o país, com dado nacional e todos os biomas |
+| Benefício para a sociedade (2) | Alerta classificado, com destinatário institucional e texto de encaminhamento pronto para MPF, FUNAI e IBAMA; a entrega ativa por email é o estágio seguinte, declarado como pendente |
 | Replicabilidade e escalabilidade (1) | Código MIT, dados derivados CC-BY-SA, API GeoJSON pública, README com passo a passo |
 
 O item 6.3 do edital exige cadastro no Portal Brasileiro de Dados Abertos como caso de reúso. Isso é tarefa manual da semana final e está listada em `docs/DEPLOYMENT.md`.
@@ -50,7 +73,7 @@ Todas as URLs abaixo foram verificadas por busca em agosto de 2026. Se alguma re
 - Portal de metadados: https://www.gov.br/funai/pt-br/atuacao/terras-indigenas/geoprocessamento-e-mapas
 - Endpoint WFS a validar: `https://geoserver.funai.gov.br/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&typeName=Funai:tis_poligonais&outputFormat=application/json`
 
-**INPE, TerraBrasilis (DETER e PRODES).** Alertas de desmatamento na Amazônia Legal.
+**INPE, TerraBrasilis (DETER e PRODES).** Alertas de desmatamento — o DETER cobre a Amazônia Legal e o Cerrado. **Não ingerido**: a regra `DESMAT_EM_TI` existe e está dormente.
 
 - Portal: https://terrabrasilis.dpi.inpe.br
 - WFS DETER: typename e endpoint estão em `scripts/ingest_deter.py` (rotina pendente, ver seção 8)

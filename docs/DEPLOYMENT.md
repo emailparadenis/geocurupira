@@ -41,7 +41,11 @@ neste banco não mudam em nada.
    `db push` (assim elas ficam no schema `extensions`; criadas apenas pela
    migração 0001 iriam para `public`, produzindo um banco diferente):
    - `postgis`
-   - `h3` e `h3_postgis`
+   - **NÃO** procure por `h3` nem `h3_postgis`: elas não existem nas builds
+     PG17 do Supabase. O índice H3 resolução 8 é calculado na ingestão, pelo
+     pacote Python `h3`, e gravado como texto em `foco_calor.h3_res8`. Se você
+     travar aqui procurando a extensão, o problema é esta linha, não o seu
+     projeto.
    - `pg_cron`
    - `pg_net`
 

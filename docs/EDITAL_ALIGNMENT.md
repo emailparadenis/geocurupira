@@ -2,6 +2,20 @@
 
 Documento de referência para preenchimento do formulário de inscrição no dados.gov.br e para o pitch da iniciativa junto à Comissão Julgadora.
 
+## AVISO — pendência eliminatória em aberto
+
+> **O item 6.3 do edital exige cadastro do projeto no Portal Brasileiro de Dados
+> Abertos (dados.gov.br) como caso de reúso. Isso NÃO está feito.**
+>
+> É requisito de **admissibilidade**, não de mérito: sem ele, nada do que este
+> documento descreve chega a ser avaliado. É a única tarefa do projeto cujo
+> custo é uma tarde e cuja omissão anula todo o resto — e era, até esta data, o
+> único item do backlog sem prazo marcado.
+>
+> Deve ser feito **com semanas de antecedência**, não na semana da inscrição: a
+> homologação depende de terceiro e o link permanente precisa existir antes de
+> o formulário ser preenchido. Dono: Denis.
+
 ## Requisitos de admissibilidade (item 4.1)
 
 | Requisito | Como o projeto atende |
@@ -59,6 +73,58 @@ Um estado ou município interessado em replicar o modelo com seus próprios dado
 1. Substituir as fontes federais por equivalentes locais quando aplicável
 2. Ajustar as regras de alerta ao contexto
 3. Redeployar
+
+## A pergunta que derruba o projeto na banca, e a resposta
+
+Registrada aqui porque o parecer do jurado simulado apontou esta omissão como o
+buraco mais grave dos dez documentos: a documentação se comparava a
+"TerraBrasilis, painéis do IBAMA e da FUNAI" de forma genérica, chamava todos de
+"visualização passiva" e **nunca nomeava o concorrente mais próximo**.
+
+### "O INPE já deixa filtrar foco por terra indígena e já oferece assinatura de alertas no BDQueimadas. O que exatamente este projeto faz que ele não faz?"
+
+O BDQueimadas faz, de fato, as duas coisas. A resposta não é negar isso — é
+dizer onde o trabalho começa depois dele:
+
+| | BDQueimadas (INPE) | Guardião da Floresta |
+| --- | --- | --- |
+| Mostra focos no mapa | Sim | Sim |
+| Filtra por terra indígena | Sim | Sim |
+| **Classifica por gravidade** | Não — entrega o ponto | Sim: fogo DENTRO do limite é CRÍTICA, até 5 km é ALTA |
+| **Detecta reincidência** | Não | Sim: 3+ focos na mesma célula H3 de 0,74 km² em 30 dias. **137 dos 246 alertas** |
+| **Prepara a peça de encaminhamento** | Não | Sim: identificador, coordenada com datum, critério da regra, ressalva de que foco não prova autoria, canal oficial de cada órgão |
+| **Publica o resultado derivado em API aberta** | Publica o dado bruto | Publica o **alerta classificado**, reusável por terceiros |
+| Declara o que NÃO cobre | Não | Sim, em seção própria do painel |
+
+A diferença de fundo: o portal oficial entrega **detecção**. Este projeto
+entrega **juízo sobre a detecção** — gravidade, recorrência e destinatário —
+que é a etapa em que hoje se gasta trabalho humano em cada órgão.
+
+### "Quem usa isso, e como você sabe?"
+
+**A documentação não responde, e é honesto reconhecer:** `inscricao_alerta`,
+`comunidade` e `notificacao` estão em zero. Não há carta de interesse, não há
+órgão parceiro, não há conversa registrada com associação indígena, MPF ou
+defensor. Para um edital com 40% do peso em benefício social, esta é a lacuna
+mais cara do projeto — e a mais barata de fechar: um único email de uma
+coordenação regional do MPF ou de uma associação dizendo "temos interesse"
+valeria mais, na banca, que as 21 migrações.
+
+**Pendência aberta, dono Denis, sem data.** Critério de desbloqueio: pelo menos
+uma manifestação escrita de interesse, de qualquer das três frentes.
+
+### "O alerta chega em alguém?"
+
+**Não, e o projeto diz isso em quatro lugares diferentes** — nesta página, no
+README, na seção "O que este painel NÃO faz" do painel, e em
+`docs/BLOCO_A_CADASTRO.md` §9, com dono e critério de desbloqueio. O canal
+técnico está construído e testado; falta a chave do provedor de email.
+
+Até 25/08/2026 o painel violava a própria regra num ponto: a tela de sucesso do
+cadastro dizia "Enviamos um email para você", e uma rotina apagava o cadastro
+72 horas depois. Corrigido na migração 0021 — enquanto não houver remetente, a
+inscrição vive 90 dias e o texto declara que nada foi enviado. Fica registrado
+porque a correção vale menos do que o hábito de procurar por esse tipo de erro.
 
 ## Ordem de desempate (item 8.6)
 

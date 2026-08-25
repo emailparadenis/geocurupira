@@ -29,7 +29,7 @@
        |
 +-----------------------------------------------------------+
 | GitHub Actions — pipelines Python                         |
-| ingest_inpe, ingest_ibama, ingest_funai, ingest_deter      |
+| ingest_inpe, ingest_ibama, ingest_funai, ingest_ibge       |
 +-----------------------------------------------------------+
        ↑
        | HTTP GET / WFS
@@ -103,3 +103,17 @@ atribuição OSM+CARTO — gratuito para uso não comercial; como é dependênci
 de terceiro revogável, o plano B de replicabilidade é basemap
 auto-hospedável (OpenFreeMap ou Protomaps). Mapbox/Google vedados por
 licenciamento. Glyphs de fonte do mapa auto-hospedados no próprio painel.
+
+## Scripts de ingestão que existem, e o que falta
+
+O diagrama acima lista apenas o que está no repositório. Para não repetir o
+erro de desenhar caixa vazia:
+
+| Script | Estado | Alimenta |
+| --- | --- | --- |
+| `scripts/ingest_inpe.py` | existe e roda | `foco_calor` |
+| `scripts/ingest_funai.py` | existe e roda | `area_protegida` (TIs) |
+| `scripts/ingest_ibge.py` | existe e roda | `municipio_ibge` |
+| `scripts/ingest_ibama.py` | existe e roda | `auto_infracao_ibama` |
+| `ingest_deter.py` | **NÃO EXISTE** | alimentaria `alerta_desmatamento`; a regra `DESMAT_EM_TI` está pronta e dormente |
+| `ingest_icmbio.py` | **NÃO EXISTE** | alimentaria `area_protegida` com UCs; a regra `FOCO_EM_UC_INTEGRAL` está pronta e dormente |
