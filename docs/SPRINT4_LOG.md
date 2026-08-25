@@ -1165,3 +1165,60 @@ O card de consentimento LGPD **não** está em bottom sheet: mora em
 **B1, B2, B3, B4, G1, G2 e G3 verificados.** G4 (`role="application"` engolindo
 os controles do mapa), G5 (persistência do modo claro entre rotas) e os
 moderados ficam para o ciclo seguinte, desde que registrados — e estão.
+
+## Fase 12 — verificação final do estado
+
+Consulta única ao banco, 2026-08-25:
+
+| Item | Valor |
+| --- | --- |
+| Migrações aplicadas (`guardiao_*`) | **22** — e 22 arquivos em `supabase/migrations/`, espelhados a partir do próprio banco |
+| Última migração | `guardiao_0022_endurecimento_advisors` |
+| Tabelas / views / materialized views / funções | 14 / 6 / 4 / 14 |
+| Funções utilitárias de depuração restantes | **0** |
+| Jobs de cron ativos | 6 |
+| Execuções de cron com falha nas últimas 24 h | **0** |
+| Alertas | 246 |
+| Focos | 143.978 |
+| Inscrições reais | 0 |
+| `envio_email_ativo` | **false** — e é por isso que a retenção é de 90 dias e o painel diz que nada foi enviado |
+
+Suítes, todas reexecutadas ao fim:
+
+| Suíte | Resultado |
+| --- | --- |
+| `teste_bloco_a_cadastro.py` | **20 de 20** |
+| `teste_links_fontes.py` | **26 de 26** |
+| `teste_payload_api.py` | **254,7 KB** contra orçamento de 700 KB — 64% de folga |
+
+## Fase 13 — frontend versionado
+
+`frontend/`, 39 arquivos, **7.362 linhas em `src/`**. Cópia literal do commit
+`fbdbcb2a`, sem reformatar nem corrigir: bugs notados durante a cópia foram
+anotados e encaminhados como correção, não emendados no espelho.
+
+Integridade conferida: todos os arquivos em UTF-8 com LF, `file --mime-encoding`
+sem exceção, varredura por mojibake (`Ã§`, `Ã£`, `Ã©`, `â€`) sem resultado, e
+amostragem visual dos símbolos que mais quebram em travessia de codificação —
+`▲ ● ◆ ■ ✓ ⚠ ×`, travessão, reticências, `²` de `km²` e `↔`.
+
+Um ponto exigiu cuidado e fica registrado: `InscricaoForm.tsx` contém o *escape*
+literal `"\u00a0"` como fallback de texto. Na primeira gravação virou um NBSP
+real (bytes `C2 A0`); a linha foi reescrita para restaurar a sequência de escape
+e o resultado conferido com `od -c`. Espelho que "conserta" o original deixa de
+ser espelho.
+
+**Fora do espelho, por serem gerados ou binários**: `bun.lock`,
+`routeTree.gen.ts`, favicon, glyphs de fonte e metadados da plataforma. Todos
+regeneráveis, e o `.gitignore` foi estendido para não os readmitir por engano.
+
+### O build funciona fora da plataforma — verificado, não suposto
+
+A única dependência com cara de plataforma é
+`@lovable.dev/vite-tanstack-config`. Consulta ao registro público do npm em
+25/08/2026: existe, versão 2.15.1, **licença MIT**. Todas as demais são pacotes
+correntes do ecossistema React/TanStack/MapLibre.
+
+Isso é o que sustenta a alegação de replicabilidade do edital. Antes desta
+cópia, o repositório declarava licença MIT e o painel dizia "qualquer pessoa
+pode copiar, adaptar e redistribuir" — sem que houvesse de onde copiar.
