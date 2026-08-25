@@ -113,6 +113,84 @@ auditável: texto sobre gradiente ciano `#06211F`; textos de badge
 ALTA 8,5, MEDIA 7, BAIXA 5,5 px — severidade nunca é comunicada só por cor,
 nem nos cards nem no mapa.
 
+## 10.1 Derivados registrados nos ajustes de produto (modo claro e ajustes AA)
+
+Auditados pelo parecer C em 2026-08-25. A regra que orienta esta seção: **um
+papel, um token.** Se o mesmo papel precisar de duas luminâncias (traço e
+texto), são dois tokens nomeados — nunca três hexadecimais soltos no CSS.
+
+**Texto (modo escuro).** `--text-muted` foi para `#A8ABAB`, mais claro que o
+`#969999` da §2, cumprindo a instrução da própria especificação de clarear
+metadados em produção para atingir AA.
+
+**Pilha de fonte.** `Helvetica, Arial` substituídos por `system-ui` na cauda do
+fallback. Inter continua sendo a face servida.
+
+### Paleta do modo claro (camada base OpenFreeMap Positron)
+
+O modo claro é adaptação da §5, não uma segunda identidade. Cada valor abaixo é
+a **mesma matiz** da família de origem, escurecida para contraste AA sobre vidro
+claro. Matiz conferida par a par:
+
+| Papel | Escuro | Claro | Matiz |
+| --- | --- | --- | --- |
+| CRITICA (traço/marcador) | `#C25062` | `#A32B3D` | 352° → 351° |
+| CRITICA (texto sobre claro) | `#F6D9DD` | `#8F2233` | vinho |
+| ALTA (traço, borda de seleção, linha de TI) | `#E7D3B0` | `#7A5F31` | 37° → 38° |
+| ALTA (texto sobre claro) | `#F2E8D5` | `#6B4F24` | 38° |
+| MEDIA / ações (traço) | `#83D3CF` | `#17706C` | 177° → 177° |
+| MEDIA / ações (texto) | `#21BAB2` | `#0F5B58` | 177° |
+| BAIXA (traço) | `#88C9A4` | `#2F7D4F` | 146° → 145° |
+| BAIXA (texto sobre claro) | `#DDF0E4` | `#23643F` | verde |
+| Polígono de TI | `#C8ADF3` | `#7B4FBF` | roxo |
+| Título de TI no popup | `#C8ADF3` | `#5B3A95` | roxo |
+| Texto corpo / metadado | `#C2C5C7` / `#A8ABAB` | `#263736` / `#3A4A49` | neutro petróleo |
+| Botão principal (gradiente) | `#83D3CF → #A7E5C1` | `#0F5B58 → #1D7A55` | ciano → verde |
+| Botão principal (hover) | `brightness(1.08)` | `#0C4A48 → #186647` | ciano → verde |
+| Contorno de marcador | `rgba(2,2,2,.55)` | `rgba(255,255,255,.85)` | scrim da §8, invertido |
+| Cluster / texto do cluster | `rgba(131,211,207,.85)` / `#06211F` | `rgba(23,112,108,.9)` / `#FFFFFF` | ciano |
+| Vidro claro | gradiente da §5 | `linear-gradient(145deg, rgba(255,255,255,.86), rgba(238,244,243,.94))` | — |
+| Sombra do vidro claro | `0 18px 44px rgba(0,0,0,.36)` | `0 14px 34px rgba(16,32,31,.14)` | — |
+| Véu de troca de camada | `rgba(2,2,2,.9)` | `rgba(244,248,247,.92)` | — |
+
+**Erro de formulário.** `#F0A9B3` — vinho clareado (matiz 352°), irmão do
+`#F6D9DD` já registrado. Não confundir com o rosa `#F0ADCA` da §3, que segue
+reservado para unidades de conservação.
+
+**Halo de traço sobre satélite.** Linha `#020202` de 3,5 px sob o traço de TI,
+visível apenas na camada de satélite. Derivada da §8(b): é o mesmo princípio do
+scrim, aplicado a traço em vez de a texto.
+
+**Troca de camada base.** O MapLibre destrói o estilo anterior no `setStyle`,
+então não existe crossfade real entre duas camadas no mesmo canvas. A tradução
+aceita da §12 é um véu opaco que esvanece em `--dur-ui` com `--ease-out`, na cor
+de fundo do modo ativo.
+
+### Animação contínua — lista fechada de exceções
+
+A §12 admite movimento ambiente "com muita parcimônia". A lista é esta e **não
+cresce sem parecer**: esqueleto de carregamento (`skeleton-pulse`) e barra
+indeterminada de verificação (`progresso-indeterminado`). Ambas cessam quando o
+estado que explicam termina.
+
+**Nenhuma animação contínua pode existir sobre dado de fogo, nem sobre estado já
+resolvido.** O parecer C encontrou uma violação exata desta regra: o ponto de
+status continuava pulsando indefinidamente depois que o painel terminava de
+carregar com sucesso — animação que persistia justamente quando nada mais
+mudava.
+
+**Tipografia documental.** Título de página documental (`/como-funciona`,
+`/seja-guardiao`) 28 px / 700 — papel distinto do "título de painel" da §4, que
+continua em 18–22 px.
+
+### Colisão semântica a evitar no gráfico
+
+As séries do gráfico histórico **não** devem usar `--cyan` nem `--gold`: na §3
+esses tokens significam MÉDIA e ALTA, e uma linha dourada convive na mesma
+coluna com badges dourados de severidade ALTA. A linha de "focos dentro de terra
+indígena" usa o roxo `#C8ADF3`, que a própria §3 já atribui a terras indígenas —
+que é literalmente o que a linha representa.
+
 ## 11. Terceiro provedor de camada base — comparação e decisão (2026-08-25)
 
 Critério de decisão na ordem fixada no prompt: **(1) licença e exigência de
