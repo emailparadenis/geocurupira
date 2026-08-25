@@ -1010,3 +1010,158 @@ Observação do parecer que **vai além** do texto atual da especificação e fi
 registrada como sugestão futura, não como desvio: no mapa, a redundância de
 severidade é apenas por tamanho, e 10 px contra 8,5 px não é distinguível num
 marcador isolado. Se a §3 for revista, `icon-image` por severidade é o caminho.
+
+## Fase 11 — parecer E (acessibilidade e uso em celular)
+
+**VEREDITO: REPROVADO.** O único veto exercido em todo o sprint, e correto.
+
+O mandato mandava medir o contraste **depois** de aplicar o vidro, não antes. Foi
+o que ele fez — composição alfa em sRGB, luminância relativa WCAG, sobre o
+basemap real — e encontrou o pior tipo de falha possível neste projeto.
+
+### B1 — a ficha do alerta é ilegível no modo criado para ler sob sol
+
+`[data-camada="claro"]` é uma **lista enumerada** de seletores, e ela esqueceu
+dois: `.detail-section` e `.freshness` continuavam com o fundo escuro do tema
+noturno, enquanto `[data-camada="claro"] .detail-text` já havia trocado o texto
+para `#263736`, quase preto.
+
+| Elemento | Texto | Fundo efetivo | Razão medida |
+| --- | --- | --- | --- |
+| `.detail-text` | `#263736` | `#797D7D` | **3,00:1** |
+| `.detail-text` sobre água do Positron | `#263736` | `#717777` | **2,74:1** |
+| `.acao-intro`, `.acao-enviar-aviso` | `#263736` | `#797D7D` | **3,00:1** |
+| `.freshness p` | `#263736` | `#858989` | **3,53:1** |
+| `.detail-section h3` sobre água | `#0e1011` | `#717777` | **4,19:1** |
+
+Atinge "O que aconteceu", "Onde" e "Ação institucional" — **a tela onde a
+liderança lê o que houve e prepara o encaminhamento**, no modo que existe
+justamente para ser lido ao ar livre. Como o parecer resumiu: um painel que
+existe para chegar a quem lê ao sol, com a tela de ação ilegível ao sol.
+
+Diagnóstico que importa mais que o defeito: **a paleta clara está certa.** As
+onze cores de acento passam em AA sobre o vidro claro, oito delas em AAA,
+inclusive no pior caso sobre a água do Positron. O erro não foi de escolha de
+cor — foi de cobertura de uma lista escrita à mão.
+
+### B2 — o bottom sheet recolhido mentia sobre estar recolhido
+
+`max-height: 30dvh; overflow: hidden` sem `inert` no corpo. Três consequências:
+`aria-expanded` mentia para o leitor de tela; o usuário de teclado tabulava para
+dentro de conteúdo invisível; e — o pior — caixas `overflow: hidden` continuam
+roláveis por programa, então o `scrollIntoView` do foco empurrava o cabeçalho e
+os filtros para fora da janela de 30dvh **sem barra de rolagem para voltar**,
+travando o painel num deslocamento arbitrário.
+
+### B3 — o botão colado, com o mecanismo
+
+Confirmou o defeito que eu tinha visto na captura e explicou a causa:
+`.alert-card-action` é `inline-flex` sem `flex-direction`, sem `gap`, sem
+`flex-wrap`. O nó de texto solto vira um item flex anônimo e o `<small>` vira
+um segundo item, **na mesma linha**. No painel de 326 px o rótulo mede ≈235 px e
+o `<small>` ≈92 px, total 327 px contra 298 disponíveis: os dois encolhem,
+quebram em duas linhas cada, lado a lado, sem espaço horizontal entre eles.
+
+### B4 — escolher um município destruía o foco do teclado
+
+`adicionar()` fazia `setResultados([])`, removendo do DOM o próprio `<button>`
+que estava com o foco. O foco caía em `<body>`, o leitor de tela silenciava e a
+pessoa perdia o lugar no formulário. Somavam-se: sem semântica de combobox, as
+setas não navegavam, e "Buscando…" não estava em região viva.
+
+Detalhe que teria feito a correção ingênua falhar: o input usava
+`disabled={escolhidos.length >= max}`. Ao adicionar o 10º município o campo
+ficaria `disabled` — que não aceita foco — e devolver o foco a ele jogaria no
+`body` de novo. A correção exige `readOnly` + `aria-disabled`.
+
+### G1 — o vidro não fazia scrim suficiente sobre satélite
+
+O comentário do CSS afirmava que todo controle flutuante vive dentro de vidro
+com scrim. Vale para os controles do MapLibre, **não** para `.glass`, que é
+`rgba(41,63,62,.78)` — 22% do basemap atravessa. E o canto onde o gradiente de
+145° é mais transparente é exatamente onde ficam o subtítulo e o primeiro KPI.
+Sobre nuvem do mosaico NASA, constante na Amazônia: `.kpi dt` a **2,45:1**,
+`.app-header-title p` a **3,59:1**.
+
+### G2 — o gráfico prometia uma interação que não existe, e ninguém a ouvia
+
+Treze `<rect role="button" tabIndex={0}>` dentro de um `<svg role="img">`. O
+`role="img"` tem *Children Presentational: True* na ARIA 1.2: a tecnologia
+assistiva **descarta papel e nome dos descendentes**, então os `aria-label`
+cuidadosamente escritos nunca chegavam ao usuário. Além disso, `role="button"`
+sem handler de teclado — Enter e Espaço não faziam nada —, e alvo de toque de
+18,7 px, com os centros distando 20,7 px, o que impede até a exceção de
+espaçamento.
+
+A correção troca 13 paradas de tabulação inúteis por uma tabela `sr-only` com
+uma linha por mês: serve melhor ao leitor de tela e encurta a ordem de foco.
+
+### G3 — o botão de envio usava `disabled` real
+
+O usuário de leitor de tela tabulava até o fim do formulário, **não encontrava
+botão nenhum**, e o `aria-describedby` com "Marque o consentimento para
+continuar" nunca era anunciado, porque não havia onde pousar. É exatamente o
+padrão que o projeto acertou na ficha do alerta e errou aqui.
+
+### Achado fora do mandato, e sério: a página de descadastro se executava sozinha
+
+`/descadastrar` chamava a RPC de remoção **no carregamento da página**, sem
+clique. Scanners de link de provedores de email — Outlook Safe Links, proxy do
+Gmail — visitam URLs de mensagens automaticamente. Uma pessoa que recebesse o
+email de alerta seria **descadastrada sem nunca ter clicado, e sem saber**.
+
+Passa a exigir clique explícito em "Confirmar cancelamento". A `/confirmar`
+segue automática: confirmar por engano é inócuo, cancelar por engano não é.
+
+### O que o parecer verificou e está correto — registro para não refazer
+
+- **Campo-isca das duas maneiras certas ao mesmo tempo**: `position:absolute;
+  left:-9999px` (não `display:none`, então o campo é enviado), `aria-hidden` no
+  contêiner e `tabIndex={-1}` no input. Nenhuma das duas armadilhas apontadas no
+  mandato está presente.
+- **`prefers-reduced-motion`: cobertura completa.** Auditou as onze animações uma
+  a uma — `card-enter` nos dois lugares, véu de troca de camada em CSS **e** em
+  JS, `flyTo` e `easeTo` virando `jumpTo`, sheet, barra de progresso, pulsos,
+  `scrollIntoView` e transições de hover. Nada escapou. Foi apontado como o item
+  mais bem executado da entrega.
+- **O botão "Envio automático (indisponível)" é exemplar**: `aria-disabled` em
+  vez de `disabled`, focalizável, explicação ligada por `aria-describedby` e
+  também visível, `preventDefault` + `stopPropagation` no clique.
+- **Armadilha de foco da ficha bem-feita**: portal para o `body`, `inert` nos
+  irmãos, `overflow:hidden` no body, restauração completa, Escape, e retorno do
+  foco ao card de origem.
+- **Menu de filtros por teclado impecável**: setas circulam, Home/End saltam,
+  Escape devolve o foco ao gatilho, foco entra na opção já selecionada,
+  `aria-haspopup`/`aria-expanded`/`role="listbox"`/`aria-selected` corretos.
+- **Elemento interativo dentro de interativo não voltou no DOM** — o defeito que
+  já apareceu uma vez neste projeto. Voltou disfarçado no SVG (G2), que é uma
+  variante do mesmo problema.
+- **Alvos de 44 px conferidos e corretos** em alternador de camada, controles
+  nativos do MapLibre, botão de fechar do popup, alça do sheet, pills de filtro,
+  botões de ação e campos do formulário.
+- **Rótulo no nome (SC 2.5.3)** correto nos três botões de camada: controle por
+  voz funciona.
+- **Zoom por pinça preservado** (`viewport` sem `maximum-scale`) e
+  `lang="pt-BR"` na raiz.
+- **`data-camada` escrito em `document.documentElement`**, e não num wrapper —
+  decisão certa, e é por isso que a ficha portada para o `body` herda o modo
+  claro. O B1 é falha de cobertura de seletor, não de escopo.
+
+### Viewports
+
+| Largura | Situação |
+| --- | --- |
+| 360 px | Pior caso: a pilha superior consome ≈320 px e o sheet recolhido mais 192 px, sobrando **≈128 px de mapa visível**. O gráfico de 300 px numa janela de 264 não cabe — ele rola |
+| 390 px | Mesmo quadro, ~30 px a mais. Nada quebra além |
+| 768 px | Ainda bottom sheet; o cabeçalho vira linha e o título quebra em duas. Apertado, não quebra |
+| 1280 px | Sem defeito. Nenhuma colisão entre painel, controles e ficha |
+
+O card de consentimento LGPD **não** está em bottom sheet: mora em
+`/seja-guardiao`, com rolagem normal de documento. Rola corretamente. A ressalva
+é de uso — são ~15 parágrafos e a caixa de consentimento fica no fim de tudo.
+
+### Condição de reversão do veto
+
+**B1, B2, B3, B4, G1, G2 e G3 verificados.** G4 (`role="application"` engolindo
+os controles do mapa), G5 (persistência do modo claro entre rotas) e os
+moderados ficam para o ciclo seguinte, desde que registrados — e estão.
