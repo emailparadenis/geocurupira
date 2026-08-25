@@ -175,8 +175,9 @@ HTTP+Vault: `docs/DEPLOYMENT.md` §8.
 Projeto Lovable `71254537-1b5e-476d-8822-60f35e18f661`, React + MapLibre GL JS,
 consumindo o PostgREST só com a anon key. Os invariantes do projeto estão
 gravados no *project knowledge* do Lovable, para não se perderem entre sessões.
-**Pendência de replicabilidade: o código do frontend ainda não está neste
-repositório**, com caminho de build autônomo fora da plataforma.
+O código está espelhado em `frontend/` (39 arquivos, 7.362 linhas), com build
+autônomo verificado. O que falta para fechar o critério de replicabilidade é
+**externo**: criar o repositório público e dar push.
 
 ## 5. Decisões arquiteturais registradas
 
@@ -293,9 +294,12 @@ item 7 (email — bloqueia a utilidade real do cadastro) e item 8 (dados.gov.br,
 
 Acrescentados ao backlog nesta rodada:
 
-9.  **Versionar o frontend neste repositório**, com build autônomo
-    (`npm run build`) fora da plataforma Lovable. Sem isso, o critério de
-    replicabilidade do edital fica pela metade.
+9.  ~~Versionar o frontend neste repositório~~ — **CONCLUÍDO em 25/08/2026**.
+    39 arquivos, 7.362 linhas em `frontend/src/`. Verificado que
+    `@lovable.dev/vite-tanstack-config` está no npm público sob MIT, então
+    `npm install && npm run build` roda sem conta na plataforma. Ver
+    `frontend/README.md`. **O que resta neste critério é ação externa: criar o
+    repositório público e dar push.**
 10. **Rotacionar a `SUPABASE_SERVICE_ROLE_KEY`** (dono: Denis). A chave
     transitou pela área de transferência.
 11. **Mover o sal do `email_hash` para o Vault.** Hoje é literal numa migração
