@@ -82,8 +82,10 @@ Todas as URLs abaixo foram verificadas por busca em agosto de 2026. Se alguma re
 
 ## 4. Estado atual do repositório
 
-Atualizado em **2026-08-25, 12h UTC**. Retrato conferido contra o banco em
-`docs/ESTADO_REAL.md`; trilha de auditoria completa em `docs/SPRINT4_LOG.md`.
+Atualizado em **2026-08-25, 17h30 UTC**. Retrato conferido contra o banco em
+`docs/ESTADO_REAL.md`; trilha de auditoria da Sprint 4 em `docs/SPRINT4_LOG.md`
+e da sessão da tarde em **`docs/SESSAO_2026-08-25_TARDE.md`** — comece por este
+último se estiver retomando o trabalho.
 
 ### Onde o projeto vive
 
@@ -175,9 +177,22 @@ HTTP+Vault: `docs/DEPLOYMENT.md` §8.
 Projeto Lovable `71254537-1b5e-476d-8822-60f35e18f661`, React + MapLibre GL JS,
 consumindo o PostgREST só com a anon key. Os invariantes do projeto estão
 gravados no *project knowledge* do Lovable, para não se perderem entre sessões.
-O código está espelhado em `frontend/` (39 arquivos, 7.362 linhas), com build
-autônomo verificado. O que falta para fechar o critério de replicabilidade é
-**externo**: criar o repositório público e dar push.
+
+O código está espelhado em `frontend/`, sincronizado com o commit **`2809c334`**
+do Lovable. **Sempre confira se o espelho está atrás antes de mexer nele**: o
+painel vivo anda a cada mensagem enviada ao agente, e o espelho só anda quando
+alguém o sincroniza. O jeito rápido de medir a defasagem é procurar marcadores
+do código novo dentro de `frontend/src` em vez de baixar os 42 arquivos.
+
+Duas camadas base, **satélite é o padrão**: NASA GIBS e CARTO Dark Matter. O
+modo claro foi implementado e **removido** em 25/08 — ver §10.1 do
+`DESIGN_TOKENS.md`.
+
+**O build autônomo deixou de ser inferência.** Em 25/08 rodou de verdade, numa
+máquina que nunca tivera Node: `npm install` resolveu 321 pacotes **sem nenhum
+lockfile** e `npm run build` saiu com código 0. É isto que sustenta o critério
+de replicabilidade do edital. O que falta é **externo**: criar o repositório
+público e dar push.
 
 ## 5. Decisões arquiteturais registradas
 
@@ -229,10 +244,16 @@ guardiao-floresta/
 │       ├── ingest_ibama.yml
 │       └── ingest_funai.yml
 └── docs/
+    ├── SESSAO_2026-08-25_TARDE.md   # COMECE AQUI ao retomar o trabalho
+    ├── ESTADO_REAL.md               # documentação × banco, conferido
+    ├── SPRINT4_LOG.md               # trilha de auditoria da Sprint 4
     ├── ARCHITECTURE.md
     ├── DATA_SOURCES.md
     ├── DEPLOYMENT.md
-    └── EDITAL_ALIGNMENT.md
+    ├── DESIGN_TOKENS.md             # design system; §10.1 e §11 são histórico
+    ├── EDITAL_ALIGNMENT.md
+    ├── BLOCO_A_CADASTRO.md
+    └── TEXTO_LGPD_CADASTRO.md
 ```
 
 ## 7. Comandos essenciais
@@ -283,25 +304,66 @@ Agendar Edge Function via pg_cron: ver `docs/DEPLOYMENT.md` seção 8 — os
 jobs `guardiao_*` já estão ativos; o upgrade para o caminho HTTP usa o Vault
 (nunca a service key em texto plano no `cron.job`).
 
+Rodar as suítes de teste (precisam do `.env` carregado):
+
+```bash
+# Git Bash no Windows: o .env tem BOM, e sourcear direto quebra a 1ª linha
+set -a; . <(sed '1s/^\xEF\xBB\xBF//' .env); set +a
+
+python scripts/testes/teste_bloco_a_cadastro.py   # 20 casos do cadastro público
+python scripts/testes/teste_links_fontes.py       # 24 links de fonte, 2 user-agents
+python scripts/testes/teste_payload_api.py        # orçamento de 700 KB no 1º load
+```
+
+Build do frontend (verificado em 25/08/2026, Node 24.19.0 LTS + npm 11.17.0):
+
+```bash
+cd frontend && npm install && npm run build
+```
+
+**Node no Windows**, se a máquina não tiver: `winget install OpenJS.NodeJS.LTS`.
+Não é preciso editar PATH — o instalador acrescenta `C:\Program Files\nodejs\`
+ao PATH da máquina, e o Git Bash converte sozinho para `/c/Program Files/nodejs`.
+É preciso, sim, **fechar o VS Code inteiro e reabrir**: abrir só uma aba nova de
+terminal não resolve, porque as abas herdam o ambiente que o VS Code capturou
+quando foi aberto.
+
 ## 8. Backlog priorizado
 
-Estado em 25/08/2026, 12h UTC. CONCLUÍDOS: itens 1, 2 e 3 (infra, cargas
-IBGE/FUNAI/INPE/IBAMA, motor validado com 246 alertas reais) e item 6 em
+Estado em 25/08/2026, 17h30 UTC. CONCLUÍDOS: itens 1, 2 e 3 (infra, cargas
+IBGE/FUNAI/INPE/IBAMA, motor validado com 246 alertas reais), item 6 em
 versão 2 (painel Lovable com dados reais, cadastro público, série histórica
 de 13 meses, duas camadas de mapa — satélite, que é o padrão, e cartográfica
-escura; o modo claro foi implementado e removido em 25/08/2026). ABERTOS:
-item 4 (DETER), item 5 (ICMBio),
-item 7 (email — bloqueia a utilidade real do cadastro) e item 8 (dados.gov.br,
-**ELIMINATÓRIO** para a admissibilidade).
+escura; o modo claro foi implementado e removido em 25/08/2026), item 9
+(frontend versionado **com build verificado de fato**) e item 13 (sanitização
+do `detalhe_erro`, migração 0023).
+
+**ABERTOS, na ordem em que valem a pena:**
+
+| # | Item | Quem destrava | Por que importa |
+| --- | --- | --- | --- |
+| 8 | Cadastro no **dados.gov.br** | Denis (manual) | **ELIMINATÓRIO** — sem isto a inscrição não é admitida |
+| — | **Repositório público + push** | Denis (manual) | Fecha replicabilidade; o código já está pronto e compila |
+| 7 | **Email** (Resend/SMTP) | Denis (chave do provedor) | Sem ele o cadastro grava e não entrega nada. A trava de PII (item 13) já está pronta |
+| 10 | Rotacionar a `SUPABASE_SERVICE_ROLE_KEY` | Denis (painel Supabase) | A chave passou pela área de transferência |
+| 4 | DETER/PRODES | Código | Regra `DESMAT_EM_TI` existe e está dormente |
+| 5 | ICMBio (UCs) | Código | Regra `FOCO_EM_UC_INTEGRAL` existe e está dormente |
+| 11 | Sal do `email_hash` para o Vault | Código (migração) | Hash de PII com sal público num repositório MIT |
+| 12 | Endurecer `pg_net` | Decisão do Denis | Banco compartilhado com o `ordemcronologica` |
+
+Os itens 4 e 5 **não foram começados de propósito**: a §9 deste documento manda
+não ampliar escopo antes da versão mínima inscrita, e o edital premia execução.
 
 Acrescentados ao backlog nesta rodada:
 
-9.  ~~Versionar o frontend neste repositório~~ — **CONCLUÍDO em 25/08/2026**.
-    39 arquivos, 7.362 linhas em `frontend/src/`. Verificado que
-    `@lovable.dev/vite-tanstack-config` está no npm público sob MIT, então
-    `npm install && npm run build` roda sem conta na plataforma. Ver
-    `frontend/README.md`. **O que resta neste critério é ação externa: criar o
-    repositório público e dar push.**
+9.  ~~Versionar o frontend neste repositório~~ — **CONCLUÍDO em 25/08/2026**,
+    e o build passou a ser **verificado por execução, não por dedução**. Na
+    tarde de 25/08, com Node 24.19.0 instalado do zero, `npm install` resolveu
+    321 pacotes **sem nenhum lockfile presente** — situação idêntica à de quem
+    clona hoje — e `npm run build` saiu com código 0, gerando cliente e SSR
+    completos. `@lovable.dev/vite-tanstack-config` segue no npm público sob MIT
+    (2.16.0). **O que resta neste critério é ação externa: criar o repositório
+    público e dar push.**
 10. **Rotacionar a `SUPABASE_SERVICE_ROLE_KEY`** (dono: Denis). A chave
     transitou pela área de transferência.
 11. **Mover o sal do `email_hash` para o Vault.** Hoje é literal numa migração
