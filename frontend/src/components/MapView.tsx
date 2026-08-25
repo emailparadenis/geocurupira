@@ -14,7 +14,6 @@ import type { Alerta, CamadaBase, TerraIndigenaMapa } from "../lib/alertas";
 /**
  * Camadas base (nenhuma exige token proprietário):
  * - "mapa": raster escuro CARTO Dark Matter — "© OpenStreetMap contributors © CARTO"
- * - "claro": OpenFreeMap Positron (vetorial, MIT/ODbL) — leitura ao ar livre
  * - "satelite": mosaico diário NASA EOSDIS GIBS (domínio público)
  */
 const BASE_STYLE: StyleSpecification = {
@@ -49,10 +48,7 @@ const BASE_STYLE: StyleSpecification = {
 const CENTER: [number, number] = [-60.0, -4.5];
 const ZOOM = 4.5;
 
-/*
- * Paletas por camada base. No modo claro as cores escurecem para manter
- * contraste AA sobre fundo claro, e o contorno dos marcadores fica claro.
- */
+/* Paleta única do tema escuro (mapa e satélite). */
 const PALETA = {
   escuro: {
     CRITICA: "#C25062",
@@ -65,21 +61,10 @@ const PALETA = {
     ti: "#C8ADF3",
     selecionado: "#E7D3B0",
   },
-  claro: {
-    CRITICA: "#A32B3D",
-    ALTA: "#8A6D3B",
-    MEDIA: "#17706C",
-    BAIXA: "#2F7D4F",
-    contorno: "rgba(255, 255, 255, 0.85)",
-    cluster: "rgba(23, 112, 108, 0.9)",
-    clusterTexto: "#FFFFFF",
-    ti: "#7B4FBF",
-    selecionado: "#8A6D3B",
-  },
 } as const;
 
-function paletaDe(camada: CamadaBase) {
-  return camada === "claro" ? PALETA.claro : PALETA.escuro;
+function paletaDe(_camada: CamadaBase) {
+  return PALETA.escuro;
 }
 
 const VAZIO: FeatureCollection = {
@@ -119,36 +104,15 @@ function estiloSatelite(): StyleSpecification {
   };
 }
 
-/*
- * OpenFreeMap Positron: estilo vetorial sem chave, código MIT e dados ODbL.
- * Baixado uma única vez e cacheado; a atribuição obrigatória é injetada nas
- * fontes do estilo para aparecer no controle de atribuição do mapa.
- */
-const ATRIBUICAO_OFM =
-  "OpenFreeMap © OpenMapTiles Data from OpenStreetMap";
-let estiloClaroCache: StyleSpecification | null = null;
-
-async function estiloClaro(): Promise<StyleSpecification> {
-  if (estiloClaroCache) return estiloClaroCache;
-  const resposta = await fetch("https://tiles.openfreemap.org/styles/positron");
-  const estilo = (await resposta.json()) as StyleSpecification;
-  for (const fonte of Object.values(estilo.sources)) {
-    (fonte as { attribution?: string }).attribution = ATRIBUICAO_OFM;
-  }
-  estiloClaroCache = estilo;
-  return estilo;
+function estiloDe(camada: CamadaBase): StyleSpecification {
+  return camada === "satelite" ? estiloSatelite() : BASE_STYLE;
 }
 
-async function estiloDe(camada: CamadaBase): Promise<StyleSpecification> {
-  if (camada === "claro") return estiloClaro();
-  if (camada === "satelite") return estiloSatelite();
-  return BASE_STYLE;
+/* Glifos servidos localmente (public/fonts/glyphs) em todos os estilos. */
+function fonteDe(_camada: CamadaBase): string[] {
+  return ["Open Sans Regular"];
 }
 
-/* A fonte disponível muda com o estilo: local nos nossos, Noto no Positron. */
-function fonteDe(camada: CamadaBase): string[] {
-  return camada === "claro" ? ["Noto Sans Regular"] : ["Open Sans Regular"];
-}
 
 function reduzMovimento(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -156,15 +120,13 @@ function reduzMovimento(): boolean {
 
 /* Aproximação de cubic-bezier(0.2, 0.8, 0.2, 1) para o easing do flyTo. */
 function easeOutMapa(t: number): number {
-  // Newton simplificado sobre a curva de Bézier cúbica (x1=.2, x2=.2).
+  // Newton simplificado sobre a curva de Bézier cúbica (x1 = x2 = 0.2).
+  // Como x1 e x2 são iguais por definição, a derivada se reduz a 3*(1-u)^2*0.2 + 3*u^2*0.8.
   let u = t;
   for (let i = 0; i < 5; i += 1) {
     const x =
       3 * (1 - u) * (1 - u) * u * 0.2 + 3 * (1 - u) * u * u * 0.2 + u * u * u;
-    const dx =
-      3 * (1 - u) * (1 - u) * 0.2 +
-      6 * (1 - u) * u * (0.2 - 0.2) +
-      3 * u * u * (1 - 0.2);
+    const dx = 3 * (1 - u) * (1 - u) * 0.2 + 3 * u * u * (1 - 0.2);
     if (Math.abs(dx) < 1e-6) break;
     u -= (x - t) / dx;
   }
@@ -207,18 +169,76 @@ interface DadosCamadas {
   selecionadoId: string;
 }
 
+const IDS_CAMADAS = [
+  "alerta-selecionado",
+  "alertas-pontos",
+  "alertas-cluster-count",
+  "alertas-clusters",
+  "tis-line",
+  "tis-halo",
+  "tis-fill",
+];
+const IDS_FONTES = ["alertas", "tis"];
+
+/* Remove qualquer resto das nossas camadas/fontes — idempotente. */
+function limparCamadasDeDados(map: MaplibreMap): void {
+  for (const id of IDS_CAMADAS) if (map.getLayer(id)) map.removeLayer(id);
+  for (const id of IDS_FONTES) if (map.getSource(id)) map.removeSource(id);
+}
+
+/*
+ * Executa a ação só quando o estilo estiver de fato carregado. O evento
+ * "styledata" dispara mais de uma vez e pode disparar antes de
+ * isStyleLoaded() — nesse momento addSource lança "Style is not done loading".
+ */
+function aoEstiloPronto(map: MaplibreMap, acao: () => void): void {
+  const tentar = () => {
+    if (!map.isStyleLoaded()) {
+      map.once("idle", tentar);
+      return;
+    }
+    acao();
+  };
+  tentar();
+}
+
 /*
  * (Re)cria as camadas de dados sobre o estilo base atual. Chamada no primeiro
  * "load" e sempre que o estilo base é trocado (o setStyle descarta as camadas).
+ * É idempotente: limpa o que existir antes de montar, e limpa o estado parcial
+ * se algo falhar no meio — assim uma falha nunca trava remontagens futuras.
+ * Devolve true quando a montagem concluiu.
  */
 function montarCamadasDeDados(
   map: MaplibreMap,
   camada: CamadaBase,
   dados: DadosCamadas,
-): void {
-  if (map.getSource("tis")) return;
+): boolean {
   const cor = paletaDe(camada);
   const satelite = camada === "satelite";
+  try {
+    limparCamadasDeDados(map);
+    montar(map, cor, satelite, camada, dados);
+    return true;
+  } catch (erro) {
+    console.warn("Falha ao montar as camadas de dados do mapa:", erro);
+    try {
+      limparCamadasDeDados(map);
+    } catch {
+      /* nada mais a fazer: a próxima tentativa recomeça do zero. */
+    }
+    return false;
+  }
+}
+
+function montar(
+  map: MaplibreMap,
+  cor: (typeof PALETA)["escuro"],
+  satelite: boolean,
+  camada: CamadaBase,
+  dados: DadosCamadas,
+): void {
+
 
   map.addSource("tis", {
     type: "geojson",
@@ -230,7 +250,7 @@ function montarCamadasDeDados(
     source: "tis",
     paint: {
       "fill-color": cor.ti,
-      "fill-opacity": satelite ? 0.08 : camada === "claro" ? 0.12 : 0.14,
+      "fill-opacity": satelite ? 0.08 : 0.14,
     },
   });
   // Halo escuro sob o traço — só na camada de satélite (fundo variável).
@@ -375,18 +395,18 @@ export function MapView({
     void (async () => {
       // Importação dinâmica: o MapLibre só roda no navegador.
       const maplibregl = await import("maplibre-gl");
-      const estiloInicial = await estiloDe(camadaAtualRef.current);
       if (cancelled || !containerRef.current) return;
 
       map = new maplibregl.Map({
         container: containerRef.current,
-        style: estiloInicial,
+        style: estiloDe(camadaAtualRef.current),
         center: CENTER,
         zoom: ZOOM,
         attributionControl: false,
         cooperativeGestures: false,
       });
       mapRef.current = map;
+
       // Handle de depuração (somente em dev) para testes automatizados.
       if (import.meta.env.DEV) {
         (window as unknown as Record<string, unknown>)["__mapaGuardiao"] = map;
@@ -424,13 +444,20 @@ export function MapView({
 
       map.on("load", () => {
         if (!map) return;
-        montarCamadasDeDados(map, camadaAtualRef.current, {
-          alertas: alertasRef.current,
-          tis: tisRef.current,
-          selecionadoId: selecionadoRef.current?.id ?? "",
+        const alvo = map;
+        aoEstiloPronto(alvo, () => {
+          prontoRef.current = montarCamadasDeDados(
+            alvo,
+            camadaAtualRef.current,
+            {
+              alertas: alertasRef.current,
+              tis: tisRef.current,
+              selecionadoId: selecionadoRef.current?.id ?? "",
+            },
+          );
         });
-        prontoRef.current = true;
       });
+
 
       // Clique num ponto abre a ficha do alerta correspondente.
       map.on("click", "alertas-pontos", (evento: MapLayerMouseEvent) => {
@@ -539,7 +566,7 @@ export function MapView({
   }, [tis]);
 
   /*
-   * Troca de camada base (CARTO escuro ↔ OpenFreeMap Positron ↔ NASA GIBS).
+   * Troca de camada base (CARTO escuro ↔ NASA GIBS).
    * A nova camada sobe com opacidade 0 e é revelada por um crossfade de
    * --dur-ui; sob prefers-reduced-motion a troca é corte seco.
    */
@@ -547,37 +574,26 @@ export function MapView({
     const map = mapRef.current;
     if (!map || camadaAtualRef.current === camada) return;
     camadaAtualRef.current = camada;
-    let cancelado = false;
+    prontoRef.current = false;
+    popupRef.current?.remove();
 
-    void (async () => {
-      const estilo = await estiloDe(camada);
-      if (cancelado || !mapRef.current) return;
-      prontoRef.current = false;
-      popupRef.current?.remove();
+    const veu = veuRef.current;
+    if (!reduzMovimento() && veu) {
+      veu.classList.remove("map-veu--ativo");
+      void veu.offsetWidth; // reinicia a animação
+      veu.classList.add("map-veu--ativo");
+    }
 
-      const veu = veuRef.current;
-      const animar = !reduzMovimento() && veu;
-      if (animar) {
-        veu.classList.remove("map-veu--ativo");
-        void veu.offsetWidth; // reinicia a animação
-        veu.classList.add("map-veu--ativo");
-      }
-
-      map.setStyle(estilo);
-      map.once("styledata", () => {
-        montarCamadasDeDados(map, camada, {
-          alertas: alertasRef.current,
-          tis: tisRef.current,
-          selecionadoId: selecionadoRef.current?.id ?? "",
-        });
-        prontoRef.current = true;
+    map.setStyle(estiloDe(camada));
+    aoEstiloPronto(map, () => {
+      prontoRef.current = montarCamadasDeDados(map, camada, {
+        alertas: alertasRef.current,
+        tis: tisRef.current,
+        selecionadoId: selecionadoRef.current?.id ?? "",
       });
-    })();
-
-    return () => {
-      cancelado = true;
-    };
+    });
   }, [camada]);
+
 
   // Seleção: destaca o ponto no mapa e centraliza (flyTo; jumpTo se o
   // usuário prefere movimento reduzido).
@@ -609,11 +625,15 @@ export function MapView({
       <div
         ref={containerRef}
         className="map-shell"
-        role="application"
-        aria-label={`Mapa do Brasil com alertas e terras indígenas. ${alertas.length} alertas visíveis.`}
+        role="region"
+        aria-label={`Mapa do Brasil com alertas e terras indígenas. ${alertas.length} alertas visíveis. A mesma informação está disponível na lista de alertas.`}
       />
+
+
+
       {/* Véu do crossfade entre camadas base — puramente decorativo. */}
       <div ref={veuRef} className="map-veu" aria-hidden="true" />
     </div>
+
   );
 }

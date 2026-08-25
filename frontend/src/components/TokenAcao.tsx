@@ -13,20 +13,27 @@ export function TokenAcao({
   titulo,
   carregando,
   acao,
+  automatico = true,
+  avisoAntes,
+  rotuloConfirmar = "Confirmar",
 }: {
   token: string;
   titulo: string;
   carregando: string;
   acao: (token: string) => Promise<RespostaRpc>;
+  automatico?: boolean;
+  avisoAntes?: string;
+  rotuloConfirmar?: string;
 }) {
-  const [estado, setEstado] = useState<"carregando" | "pronto" | "erro">(
-    "carregando",
+  const [estado, setEstado] = useState<"aguardando" | "carregando" | "pronto" | "erro">(
+    automatico ? "carregando" : "aguardando",
   );
   const [resposta, setResposta] = useState<RespostaRpc | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
+    if (!automatico) return;
     if (!token) return;
     let cancelado = false;
     setEstado("carregando");
@@ -50,7 +57,26 @@ export function TokenAcao({
     return () => {
       cancelado = true;
     };
-  }, [token, acao, tentativa]);
+  }, [token, acao, tentativa, automatico]);
+
+  const executar = () => {
+    if (!token) return;
+    setEstado("carregando");
+    setErro(null);
+    acao(token)
+      .then((r) => {
+        setResposta(r);
+        setEstado("pronto");
+      })
+      .catch((e: unknown) => {
+        setErro(
+          e instanceof Error
+            ? e.message
+            : "Não foi possível concluir agora. Tente de novo.",
+        );
+        setEstado("erro");
+      });
+  };
 
   return (
     <main className="doc-page token-page">
@@ -70,6 +96,19 @@ export function TokenAcao({
               Refazer o cadastro
             </Link>
           </>
+        ) : estado === "aguardando" ? (
+          <>
+            <p className="token-icone" aria-hidden="true">
+              ⚠
+            </p>
+            <p>
+              {avisoAntes ??
+                "Revise a ação antes de continuar. Ela só será executada depois da confirmação."}
+            </p>
+            <button type="button" className="btn-primary" onClick={executar}>
+              {rotuloConfirmar}
+            </button>
+          </>
         ) : estado === "carregando" ? (
           <>
             <div className="form-progresso" role="progressbar" aria-label={carregando}>
@@ -86,7 +125,10 @@ export function TokenAcao({
             <button
               type="button"
               className="btn-primary"
-              onClick={() => setTentativa((n) => n + 1)}
+              onClick={() => {
+                if (automatico) setTentativa((n) => n + 1);
+                else executar();
+              }}
             >
               Tentar de novo
             </button>

@@ -75,7 +75,7 @@
   /* Texto */
   --text-primary: #f6f6fb;
   --text-secondary: #c2c5c7;
-  --text-muted: #a8abab;
+  --text-muted: #b4b7b7;
   /* Acentos */
   --cyan: #83d3cf;
   --cyan-500: #21bab2;
@@ -129,7 +129,7 @@
 /* ---------- Vidro (glassmorphism) ---------- */
 
 .glass {
-  background: linear-gradient(145deg, rgba(41, 63, 62, 0.78), rgba(10, 17, 18, 0.92));
+  background: linear-gradient(145deg, rgba(24, 40, 39, 0.92), rgba(6, 11, 12, 0.96));
   backdrop-filter: blur(16px) saturate(115%);
   border: 1px solid var(--glass-border);
   box-shadow:
@@ -186,8 +186,8 @@
   font-weight: 600;
   cursor: pointer;
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
 }
 
 .basemap-toggle-btn:hover {
@@ -258,6 +258,7 @@
 
 /* Janela do número: sem ela, dois artefatos do mesmo dia discordam. */
 .kpi-janela {
+  display: block;
   margin: 2px 0 0;
   font-size: 0.75rem; /* 12px */
   line-height: 1.35;
@@ -270,8 +271,8 @@
   display: inline-block;
   padding: 1px 6px;
   border-radius: 6px;
-  border: 1px dashed var(--acento-dourado, #d8b26a);
-  color: var(--acento-dourado, #d8b26a);
+  border: 1px dashed var(--gold);
+  color: var(--gold);
   font-weight: 600;
   font-size: 0.8125rem;
 }
@@ -322,7 +323,7 @@
 @media (min-width: 1050px) {
   .top-left-stack {
     right: auto;
-    width: min(760px, calc(100% - 374px));
+    width: min(760px, calc(100% - 472px));
   }
 }
 
@@ -369,7 +370,7 @@
   border-radius: 9999px;
   background: var(--text-muted);
   opacity: 0.6;
-  transition: background-color 0.2s ease, opacity 0.2s ease;
+  transition: background-color var(--dur-fast) ease, opacity var(--dur-fast) ease;
 }
 
 .sheet-handle:hover .sheet-handle-bar {
@@ -418,7 +419,7 @@
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     /* Snap points do bottom sheet: recolhido 30% / expandido 85%. */
     max-height: 30dvh;
-    transition: max-height 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: max-height 0.32s var(--ease-spring);
   }
 
   .alerts-panel--expanded {
@@ -441,7 +442,7 @@
     top: 16px;
     right: 16px;
     bottom: 16px;
-    width: 326px;
+    width: 424px;
     border-radius: var(--radius-panel);
     padding-top: 20px;
   }
@@ -510,7 +511,7 @@
   font-size: 0.8125rem;
   font-weight: 500;
   text-decoration: none;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--dur-fast) ease;
 }
 
 .panel-link:hover {
@@ -531,10 +532,10 @@
 
 /* Seletores com .map-shell para vencer a especificidade do CSS do MapLibre. */
 
-/* Todo controle flutuante vive dentro de vidro com scrim rgba(2,2,2,.55):
-   nenhum texto solto sobre os tiles. */
+/* Todo controle flutuante vive dentro de vidro com scrim rgba(2,2,2,.82):
+   medido sobre nuvem do mosaico NASA — atribuição 7,01:1, escala 8,16:1. */
 .map-shell .maplibregl-ctrl-attrib {
-  background: rgba(2, 2, 2, 0.55);
+  background: rgba(2, 2, 2, 0.82);
   backdrop-filter: blur(16px);
   border: 1px solid var(--glass-border);
   border-radius: 8px;
@@ -549,7 +550,7 @@
 }
 
 .map-shell .maplibregl-ctrl-scale {
-  background: rgba(2, 2, 2, 0.55);
+  background: rgba(2, 2, 2, 0.82);
   backdrop-filter: blur(16px);
   border: 1px solid var(--glass-border);
   color: var(--text-secondary);
@@ -558,7 +559,7 @@
 }
 
 .map-shell .maplibregl-ctrl-group {
-  background: rgba(2, 2, 2, 0.55);
+  background: rgba(2, 2, 2, 0.82);
   border: 1px solid var(--glass-border);
   backdrop-filter: blur(16px);
 }
@@ -590,9 +591,9 @@
 }
 
 @media (min-width: 1050px) {
-  /* Ao lado do painel lateral de 326px (16px de margem + 326px + 16px). */
+  /* Ao lado do painel lateral de 424px (16 + 424 + 16). */
   .map-shell .maplibregl-ctrl-top-right {
-    right: 358px;
+    right: 456px;
     top: 16px;
   }
 }
@@ -612,7 +613,7 @@
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
-  transition: filter 0.2s ease;
+  transition: filter var(--dur-fast) ease;
 }
 
 .btn-primary:hover {
@@ -645,7 +646,7 @@
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 
 .filter-pill:hover:not(:disabled) {
@@ -681,7 +682,7 @@
   border-radius: var(--radius-card);
   border: 1px solid var(--glass-border);
   background: rgba(12, 19, 20, 0.55);
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 
 .alert-card:hover {
@@ -784,20 +785,30 @@
 
 /* Ação primária do card: pill em gradiente ciano→verde, texto #06211F (AA). */
 .alert-card-action {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  text-align: center;
   justify-content: center;
+  gap: 2px;
   width: 100%;
   min-height: 44px;
   margin-top: 4px;
+  padding: 8px 16px;
   border: 0;
   border-radius: 9999px;
   background: linear-gradient(135deg, #83d3cf, #a7e5c1);
   color: #06211f;
   font-size: 0.8125rem;
   font-weight: 600;
+  line-height: 1.3;
   cursor: pointer;
-  transition: filter 0.2s ease;
+  transition: filter var(--dur-fast) ease;
+}
+
+.alert-card-action small {
+  font-size: 0.6875rem;
+  font-weight: 500;
 }
 
 .alert-card-action:hover {
@@ -847,7 +858,7 @@
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease;
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
 
 .alert-detail-close:hover {
@@ -967,7 +978,7 @@
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
 
 .acao-copiar:hover {
@@ -1001,7 +1012,7 @@
     bottom: 0;
     max-height: 85dvh;
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-    animation: sheet-up 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+    animation: sheet-up 0.32s var(--ease-spring);
   }
 }
 
@@ -1014,7 +1025,7 @@
     width: 420px;
     border-radius: var(--radius-panel);
     padding-top: 20px;
-    animation: panel-in 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+    animation: panel-in 0.28s var(--ease-spring);
   }
 
   .alert-detail-handle {
@@ -1075,7 +1086,7 @@
   font-size: 0.8125rem;
   font-weight: 500;
   text-decoration: none;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--dur-fast) ease;
 }
 
 .doc-back:hover {
@@ -1144,6 +1155,178 @@
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* ---------- "O caminho do dado": conector animado ---------- */
+
+.doc-fluxo {
+  position: relative;
+  padding-left: 44px;
+}
+
+.doc-conector {
+  position: absolute;
+  left: 8px;
+  top: 12px;
+  bottom: 12px;
+  width: 8px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.doc-conector-traco,
+.doc-conector-fluxo {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.doc-conector-traco {
+  stroke: rgba(200, 173, 243, 0.45);
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.doc-fluxo--visivel .doc-conector-traco {
+  animation: draw-fan 1.15s var(--ease-out) forwards;
+}
+
+/* Exceção deliberada: animação contínua só aqui. O dado correndo pelo
+   conector é o próprio conteúdo da seção. */
+.doc-conector-fluxo {
+  stroke: var(--cyan);
+  stroke-width: 2;
+  stroke-dasharray: 0.04 0.16;
+  opacity: 0;
+}
+
+.doc-fluxo--visivel .doc-conector-fluxo {
+  opacity: 0.9;
+  animation: edge-flow 7s linear infinite;
+}
+
+@keyframes edge-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+.doc-passos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.doc-passo {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-panel, 18px);
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 420ms var(--ease-out),
+    transform 420ms var(--ease-out);
+}
+
+.doc-fluxo--visivel .doc-passo {
+  opacity: 1;
+  transform: none;
+}
+
+.doc-fluxo--visivel .doc-passo:nth-child(1) {
+  transition-delay: 80ms;
+}
+.doc-fluxo--visivel .doc-passo:nth-child(2) {
+  transition-delay: 160ms;
+}
+.doc-fluxo--visivel .doc-passo:nth-child(3) {
+  transition-delay: 240ms;
+}
+.doc-fluxo--visivel .doc-passo:nth-child(4) {
+  transition-delay: 320ms;
+}
+
+/* Nó do fluxo, alinhado ao número do passo. */
+.doc-passo-no {
+  position: absolute;
+  left: -44px;
+  top: 18px;
+  width: 24px;
+  height: 24px;
+  fill: var(--cyan);
+  opacity: 0;
+}
+
+.doc-fluxo--visivel .doc-passo-no {
+  animation: fan-dot-in 280ms var(--ease-out) forwards;
+}
+
+.doc-fluxo--visivel .doc-passo:nth-child(1) .doc-passo-no {
+  animation-delay: 180ms;
+}
+.doc-fluxo--visivel .doc-passo:nth-child(2) .doc-passo-no {
+  animation-delay: 320ms;
+}
+.doc-fluxo--visivel .doc-passo:nth-child(3) .doc-passo-no {
+  animation-delay: 460ms;
+}
+.doc-fluxo--visivel .doc-passo:nth-child(4) .doc-passo-no {
+  animation-delay: 600ms;
+}
+
+.doc-passo-num {
+  flex: none;
+  min-width: 26px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: var(--cyan);
+}
+
+.doc-passo h3 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.doc-passo p {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doc-passo {
+    transition: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .doc-conector-traco {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+
+  .doc-conector-fluxo {
+    animation: none !important;
+    display: none;
+  }
+
+  .doc-passo-no {
+    animation: none !important;
+    opacity: 1;
+  }
 }
 
 .doc-section strong {
@@ -1277,6 +1460,14 @@
 
 /* ---------- Status do cabeçalho ---------- */
 
+/* O pulso só vale enquanto o estado não foi resolvido; depois de carregado
+   ou com erro a animação para, evitando movimento contínuo sobre estado
+   já determinado. */
+.status-dot--ok,
+.status-dot--erro {
+  animation: none;
+}
+
 .status-dot--ok {
   background: var(--green);
 }
@@ -1387,7 +1578,7 @@
   font-size: 0.8125rem;
   font-weight: 600;
   text-decoration: none;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--dur-fast) ease;
 }
 
 .btn-secundario:hover {
@@ -1583,8 +1774,8 @@
 }
 
 .form-fichas button {
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 9999px;
   background: transparent;
@@ -1664,8 +1855,9 @@
   font-family: inherit;
 }
 
-.form-envio .btn-primary:disabled {
-  opacity: 0.5;
+.form-envio .btn-primary[aria-disabled="true"] {
+  /* aria-disabled é focalizável: sem isenção de contraste (6,04:1 com 0.75). */
+  opacity: 0.75;
   cursor: not-allowed;
 }
 
@@ -1908,7 +2100,8 @@
 
 .acao-enviar[aria-disabled="true"] {
   cursor: not-allowed;
-  opacity: 0.55;
+  /* aria-disabled é focalizável: 6,06:1 com 0.75. */
+  opacity: 0.75;
   filter: saturate(0.8);
 }
 
@@ -1940,7 +2133,39 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 0 20px 14px;
+  /* O padding lateral vem do card .serie-painel na pilha do mapa. */
+  padding: 0 0 6px;
+
+}
+
+/* Números mês a mês visíveis para todo mundo, não só leitor de tela. */
+.serie-tabela > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--cyan);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.serie-tabela table {
+  width: 100%;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+
+.serie-tabela th,
+.serie-tabela td {
+  padding: 4px 6px;
+  text-align: right;
+  color: var(--text-secondary);
+}
+
+.serie-tabela th[scope="row"] {
+  text-align: left;
+  font-weight: 500;
+  color: var(--text-primary);
 }
 
 .serie-strip {
@@ -2038,16 +2263,13 @@
 
 .serie-rotulo {
   fill: var(--text-muted);
-  font-size: 9px;
+  /* viewBox 320 de largura escala para baixo: 13px aqui ≈ 11px em tela. */
+  font-size: 13px;
 }
 
 .serie-alvo {
+  /* Alvo de hover apenas (aria-hidden): sem afordância de clique. */
   fill: transparent;
-  cursor: pointer;
-}
-
-.serie-alvo:focus-visible {
-  outline: 2px solid var(--cyan);
 }
 
 .serie-tooltip {
@@ -2064,308 +2286,109 @@
 }
 
 /* ============================================================
-   Modo Claro — leitura ao ar livre (vidro claro, texto escuro)
+   Card de estatísticas na pilha do mapa (fora da barra lateral)
    ============================================================ */
 
-[data-camada="claro"] {
-  --text-primary: #0e1011;
-  --text-secondary: #263736;
-  --text-muted: #3a4a49;
-  --cyan: #17706c;
-  --cyan-500: #0f5b58;
-  --gold: #7a5f31;
-  --green: #2f7d4f;
-  --purple: #7b4fbf;
-  --wine-claro: #a32b3d;
-  --wine: #8f2233;
-  --glass-border: rgba(23, 112, 108, 0.22);
+.serie-painel {
+  width: 100%;
+  border-radius: var(--radius-panel, 18px);
+  padding: 6px 14px;
 }
 
-[data-camada="claro"] .glass {
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.86),
-    rgba(238, 244, 243, 0.94)
-  );
-  backdrop-filter: blur(16px) saturate(115%);
-  border: 1px solid rgba(23, 112, 108, 0.22);
-  color: #0e1011;
-  box-shadow: 0 14px 34px rgba(16, 32, 31, 0.14);
+/* Aberto: altura limitada com rolagem interna — o card nunca engole o mapa. */
+.serie-painel[open] {
+  padding-bottom: 10px;
+  max-height: 40dvh;
+  overflow-y: auto;
 }
 
-/* Camada sólida atrás dos textos secundários: garante AA sobre o gradiente. */
-[data-camada="claro"] .alert-card,
-[data-camada="claro"] .kpi,
-[data-camada="claro"] .acao-card,
-[data-camada="claro"] .filter-pill,
-[data-camada="claro"] .empty-state {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(23, 112, 108, 0.22);
-  color: var(--text-primary);
-}
-
-[data-camada="claro"] .alert-card:hover {
-  background: rgba(232, 242, 241, 0.96);
-  border-color: rgba(23, 112, 108, 0.45);
-}
-
-[data-camada="claro"] .alert-card--selecionado,
-[data-camada="claro"] .alert-card--selecionado:hover {
-  border: 2px solid #7a5f31;
-  background: rgba(252, 246, 234, 0.96);
-}
-
-[data-camada="claro"] .alerts-panel-badge {
-  color: #6b4f24;
-  border-color: rgba(122, 95, 49, 0.5);
-  background: rgba(255, 255, 255, 0.7);
-}
-
-/* Modo de campo: espaçamento e entrelinha mais generosos. */
-[data-camada="claro"] .alert-card-meta,
-[data-camada="claro"] .acao-apoio,
-[data-camada="claro"] .acao-canal,
-[data-camada="claro"] .acao-intro,
-[data-camada="claro"] .acao-email-nota,
-[data-camada="claro"] .acao-enviar-aviso,
-[data-camada="claro"] .detail-text,
-[data-camada="claro"] .serie-apoio,
-[data-camada="claro"] .serie-linha-mes,
-[data-camada="claro"] .serie-nota,
-[data-camada="claro"] .serie-legenda,
-[data-camada="claro"] .freshness p,
-[data-camada="claro"] .empty-state-text {
-  line-height: 1.75;
-  color: var(--text-secondary);
-}
-
-[data-camada="claro"] .alert-card {
-  gap: 10px;
-  padding: 16px;
-}
-
-[data-camada="claro"] .serie-card {
-  padding: 14px 16px;
-}
-
-[data-camada="claro"] .btn-primary,
-[data-camada="claro"] .basemap-toggle-btn[aria-pressed="true"] {
-  background: linear-gradient(135deg, #0f5b58, #1d7a55);
-  color: #ffffff;
-}
-
-[data-camada="claro"] .btn-secundario {
-  border-color: rgba(23, 112, 108, 0.6);
-  background: rgba(23, 112, 108, 0.08);
-  color: #0f5b58;
-}
-
-[data-camada="claro"] .alert-card-ti-btn,
-[data-camada="claro"] .alerts-panel-head h2,
-[data-camada="claro"] .app-header-title h1,
-[data-camada="claro"] .detail-section h3,
-[data-camada="claro"] .acao-card h4 {
-  color: var(--text-primary);
-}
-
-[data-camada="claro"] .sev-critica {
-  color: #8f2233;
-  background: rgba(163, 43, 61, 0.12);
-  border-color: rgba(163, 43, 61, 0.4);
-}
-[data-camada="claro"] .sev-alta {
-  color: #6b4f24;
-  background: rgba(122, 95, 49, 0.12);
-  border-color: rgba(122, 95, 49, 0.4);
-}
-[data-camada="claro"] .sev-media {
-  color: #0f5b58;
-  background: rgba(23, 112, 108, 0.12);
-  border-color: rgba(23, 112, 108, 0.4);
-}
-[data-camada="claro"] .sev-baixa {
-  color: #23643f;
-  background: rgba(47, 125, 79, 0.12);
-  border-color: rgba(47, 125, 79, 0.4);
-}
-
-[data-camada="claro"] .kpi dd.kpi-valor--critico {
-  color: #8f2233;
-}
-
-/* Controles do mapa: scrim claro no lugar do rgba(2,2,2,.55). */
-[data-camada="claro"] .map-shell .maplibregl-ctrl-attrib,
-[data-camada="claro"] .map-shell .maplibregl-ctrl-scale,
-[data-camada="claro"] .map-shell .maplibregl-ctrl-group {
-  background: rgba(255, 255, 255, 0.88);
-  color: #0e1011;
-}
-
-[data-camada="claro"] .map-shell .maplibregl-ctrl-attrib,
-[data-camada="claro"] .map-shell .maplibregl-ctrl-attrib a,
-[data-camada="claro"] .map-shell .maplibregl-ctrl-scale {
-  color: #263736;
-}
-
-[data-camada="claro"] .map-shell .maplibregl-ctrl button .maplibregl-ctrl-icon {
-  filter: none;
-}
-
-[data-camada="claro"] .map-veu {
-  background: rgba(244, 248, 247, 0.92);
-}
-
-[data-camada="claro"] .map-shell .ti-popup .maplibregl-popup-content {
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.94),
-    rgba(238, 244, 243, 0.97)
-  );
-  color: #0e1011;
-  border-color: rgba(23, 112, 108, 0.22);
-  box-shadow: 0 14px 34px rgba(16, 32, 31, 0.14);
-}
-
-[data-camada="claro"] .map-shell .ti-popup .maplibregl-popup-tip {
-  border-top-color: rgba(238, 244, 243, 0.97);
-}
-
-[data-camada="claro"] .ti-popup-content strong {
-  color: #5b3a95;
-}
-
-[data-camada="claro"] .serie-linha--total {
-  stroke: #0f5b58;
-}
-
-[data-camada="claro"] .serie-linha--ti {
-  stroke: #7a5f31;
-}
-
-[data-camada="claro"] .serie-ponto {
-  fill: #0f5b58;
-}
-
-[data-camada="claro"] .serie-ponto--ativo {
-  fill: #0e1011;
-}
-
-/* ---------- Movimento reduzido: corte seco em tudo o que foi acrescentado ---------- */
-
-@media (prefers-reduced-motion: reduce) {
-  .alerts-list > li {
-    animation: none !important;
-    opacity: 1;
-  }
-
-  .map-veu,
-  .map-veu--ativo {
-    animation: none !important;
-    opacity: 0 !important;
-  }
-
-  .alerts-panel {
-    transition: opacity 0.15s ease !important;
+@media (min-width: 1050px) {
+  .serie-painel[open] {
+    max-height: 46dvh;
   }
 }
 
-/* ---------- "Como funciona": o caminho do dado em quatro passos ---------- */
-
-.doc-section-plain {
-  margin-bottom: 20px;
-}
-
-.doc-section-plain h2 {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: 12px;
-}
-
-.doc-passos {
-  list-style: none;
-  display: grid;
-  gap: 12px;
-  padding: 0;
-  margin: 0;
-}
-
-.doc-passo {
+/* O <summary> é um botão de verdade: alvo de 44px, seta que gira,
+   marcador nativo escondido. */
+.serie-painel-summary {
+  min-height: 44px;
   display: flex;
-  gap: 14px;
-  align-items: flex-start;
-  border-radius: var(--radius-card);
-  padding: 16px;
-}
-
-.doc-passo-num {
-  flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--glass-border);
-  color: var(--cyan);
-  font-size: 0.875rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.doc-passo h3 {
-  font-size: 0.9375rem;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-primary);
-  margin-bottom: 4px;
+  list-style: none;
 }
 
-.doc-passo p {
-  font-size: 0.8125rem;
-  line-height: 1.7;
-  color: var(--text-secondary);
+.serie-painel-summary::-webkit-details-marker {
+  display: none;
 }
 
-/* Entrada escalonada: só dispara quando a lista entra na tela. */
-.doc-passos--visivel > li {
-  opacity: 0;
-  animation: card-enter 520ms var(--ease-spring) forwards;
+.serie-painel-seta {
+  flex: none;
+  color: var(--cyan);
+  transition: transform var(--dur-fast, 180ms) var(--ease-out, ease);
 }
 
-.doc-passos--visivel > li:nth-child(1) {
-  animation-delay: 80ms;
-}
-.doc-passos--visivel > li:nth-child(2) {
-  animation-delay: 160ms;
-}
-.doc-passos--visivel > li:nth-child(3) {
-  animation-delay: 240ms;
-}
-.doc-passos--visivel > li:nth-child(4) {
-  animation-delay: 320ms;
+.serie-painel[open] .serie-painel-seta {
+  transform: rotate(90deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .doc-passos--visivel > li {
-    animation: none !important;
+  .serie-painel-seta {
+    transition: none;
+  }
+}
+
+.serie-painel-corpo {
+  padding-top: 4px;
+}
+
+
+
+/* ---------- Entrada do gráfico de 13 meses (uma vez só) ---------- */
+
+@keyframes draw-fan {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fan-dot-in {
+  to {
     opacity: 1;
   }
 }
 
-/* Ações em gradiente no modo claro: fundo escuro + texto branco (AA). */
-[data-camada="claro"] .alert-card-action,
-[data-camada="claro"] .acao-copiar,
-[data-camada="claro"] .btn-primary {
-  background: linear-gradient(135deg, #0f5b58, #1d7a55);
-  color: #ffffff;
-  border-color: transparent;
+.serie-traco {
+  /* pathLength=1 no SVG: o traçado inteiro cabe em uma unidade. */
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw-fan 1.15s var(--ease-out) forwards;
 }
 
-[data-camada="claro"] .alert-card-action:hover,
-[data-camada="claro"] .acao-copiar:hover,
-[data-camada="claro"] .btn-primary:hover {
-  background: linear-gradient(135deg, #0c4a48, #186647);
+.serie-fan-in {
+  opacity: 0;
+  animation: fan-dot-in 280ms ease forwards;
 }
 
-[data-camada="claro"] .acao-enviar[aria-disabled="true"] {
-  opacity: 0.75;
+text.serie-fan-in {
+  animation-duration: 360ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+
+
+  .serie-traco {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+
+  .serie-fan-in {
+    animation: none !important;
+    opacity: 1;
+  }
 }

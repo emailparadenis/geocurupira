@@ -48,7 +48,8 @@ LINKS = [
      "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/"
      "default/2026-08-23/GoogleMapsCompatible_Level9/6/30/22.jpg"),
     ("CARTO Dark Matter (tile real)", "https://a.basemaps.cartocdn.com/dark_all/6/22/30.png"),
-    ("OpenFreeMap Positron (estilo)", "https://tiles.openfreemap.org/styles/positron"),
+    # OpenFreeMap Positron saiu com o modo claro (25/08/2026): o painel não
+    # consome mais esse endpoint, e testar fonte não usada mede o que não existe.
 ]
 
 resultados = []

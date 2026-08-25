@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import {
@@ -69,6 +69,7 @@ export function InscricaoForm() {
   const orgaoRef = useRef<HTMLInputElement>(null);
   const areaRef = useRef<HTMLInputElement>(null);
   const abrangenciaRef = useRef<HTMLInputElement>(null);
+  const consentimentoRef = useRef<HTMLInputElement>(null);
   const sucessoRef = useRef<HTMLDivElement>(null);
 
   const prova = useProvaDeTrabalho();
@@ -111,6 +112,13 @@ export function InscricaoForm() {
     evento.preventDefault();
     setErroEnvio(null);
     setErroDeRede(false);
+
+    if (!consentimento) {
+      consentimentoRef.current?.focus();
+      return;
+    }
+
+    if (enviando) return;
 
     const novos = validar();
     setErros(novos);
@@ -505,6 +513,7 @@ export function InscricaoForm() {
         <label className="form-consentimento" htmlFor={`${idBase}-consent`}>
           <input
             id={`${idBase}-consent`}
+            ref={consentimentoRef}
             type="checkbox"
             checked={consentimento}
             onChange={(e) => setConsentimento(e.target.checked)}
@@ -528,7 +537,7 @@ export function InscricaoForm() {
         <button
           type="submit"
           className="btn-primary"
-          disabled={bloqueado}
+          aria-disabled={bloqueado || undefined}
           aria-describedby={`${idBase}-motivo`}
         >
           {rotuloBotao}
@@ -540,7 +549,7 @@ export function InscricaoForm() {
               ? "Verificação anti-robô em andamento no seu navegador."
               : prova.estado === "pronto"
                 ? "Verificação anti-robô concluída."
-                : "00a0"}
+                : "\u00a0"}
         </p>
       </div>
 
@@ -601,6 +610,8 @@ function SeletorMunicipios({
   const [resultados, setResultados] = useState<MunicipioBusca[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listaRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     const limpo = termo.trim();
@@ -642,21 +653,58 @@ function SeletorMunicipios({
       onMudar([...escolhidos, m]);
       setTermo("");
       setResultados([]);
+      inputRef.current?.focus();
     },
     [escolhidos, max, onMudar],
   );
 
+  const aoTeclar = (e: KeyboardEvent) => {
+    const opcoes = Array.from(
+      listaRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? [],
+    );
+    if (opcoes.length === 0) return;
+    const i = opcoes.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      // Do input (i === -1) a seta desce para a primeira opção.
+      opcoes[i < 0 ? 0 : (i + 1) % opcoes.length]?.focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      // Do input a seta sobe para a última opção, não para a penúltima.
+      opcoes[i < 0 ? opcoes.length - 1 : (i - 1 + opcoes.length) % opcoes.length]?.focus();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setResultados([]);
+      inputRef.current?.focus();
+    }
+  };
+
+  const statusBusca = buscando
+    ? "Buscando municípios…"
+    : resultados.length > 0
+      ? `${resultados.length} município(s) encontrado(s).`
+      : "";
+  const limiteAtingido = escolhidos.length >= max;
+
   return (
-    <div className="form-campo">
+    <div className="form-campo" onKeyDown={aoTeclar}>
       <label htmlFor={idBase}>Buscar município</label>
       <input
         id={idBase}
+        ref={inputRef}
         type="text"
+        role="combobox"
         autoComplete="off"
+        aria-autocomplete="list"
+        aria-expanded={resultados.length > 0}
+        aria-controls={`${idBase}-lista`}
         value={termo}
-        onChange={(e) => setTermo(e.target.value)}
+        onChange={(e) => {
+          if (!limiteAtingido) setTermo(e.target.value);
+        }}
         aria-describedby={`${idBase}-dica`}
-        disabled={escolhidos.length >= max}
+        readOnly={limiteAtingido}
+        aria-disabled={limiteAtingido || undefined}
       />
       <p className="form-dica" id={`${idBase}-dica`}>
         {escolhidos.length >= max
@@ -664,14 +712,28 @@ function SeletorMunicipios({
           : "Digite ao menos 3 letras do nome do município."}
       </p>
 
+      <p className="sr-only" role="status">
+        {statusBusca}
+      </p>
       {buscando && <p className="form-dica">Buscando…</p>}
       {erro && <p className="form-erro">{erro}</p>}
 
       {resultados.length > 0 && (
-        <ul className="form-resultados">
+        <ul
+          id={`${idBase}-lista`}
+          ref={listaRef}
+          className="form-resultados"
+          role="listbox"
+          aria-label="Municípios encontrados"
+        >
           {resultados.map((m) => (
-            <li key={m.codigo_ibge}>
-              <button type="button" onClick={() => adicionar(m)}>
+            <li key={m.codigo_ibge} role="presentation">
+              <button
+                type="button"
+                role="option"
+                aria-selected="false"
+                onClick={() => adicionar(m)}
+              >
                 {m.nome} <span>({m.uf})</span>
               </button>
             </li>

@@ -105,24 +105,29 @@ function GraficoSerie({ pontos }: { pontos: PontoSerie[] }) {
         role="img"
         aria-label={`Focos de calor por mês nos últimos ${pontos.length} meses. O último mês está parcial.`}
       >
-        {/* Total de focos: sólido até o penúltimo mês, tracejado no parcial. */}
+        {/* Total de focos: sólido até o penúltimo mês, tracejado no parcial.
+            O traço entra uma única vez (draw-fan); nada fica em loop. */}
         <polyline
-          className="serie-linha serie-linha--total"
+          className="serie-linha serie-linha--total serie-traco"
+          pathLength={1}
           points={linha(coordsFocos.slice(0, ultimo))}
           fill="none"
         />
         <polyline
-          className="serie-linha serie-linha--total serie-linha--parcial"
+          className="serie-linha serie-linha--total serie-linha--parcial serie-fan-in"
+          style={{ animationDelay: "900ms" }}
           points={linha(coordsFocos.slice(ultimo - 1))}
           fill="none"
         />
         <polyline
-          className="serie-linha serie-linha--ti"
+          className="serie-linha serie-linha--ti serie-traco"
+          pathLength={1}
           points={linha(coordsTi.slice(0, ultimo))}
           fill="none"
         />
         <polyline
-          className="serie-linha serie-linha--ti serie-linha--parcial"
+          className="serie-linha serie-linha--ti serie-linha--parcial serie-fan-in"
+          style={{ animationDelay: "900ms" }}
           points={linha(coordsTi.slice(ultimo - 1))}
           fill="none"
         />
@@ -131,7 +136,8 @@ function GraficoSerie({ pontos }: { pontos: PontoSerie[] }) {
           <g key={pontos[i]!.mes}>
             {rotulados.has(i) && (
               <text
-                className="serie-rotulo"
+                className="serie-rotulo serie-fan-in"
+                style={{ animationDelay: `${700 + i * 26}ms` }}
                 x={Math.min(Math.max(x, 18), L - 18)}
                 y={A - 8}
                 textAnchor="middle"
@@ -140,7 +146,8 @@ function GraficoSerie({ pontos }: { pontos: PontoSerie[] }) {
               </text>
             )}
             <circle
-              className={`serie-ponto${ativo === i ? " serie-ponto--ativo" : ""}`}
+              className={`serie-ponto serie-fan-in${ativo === i ? " serie-ponto--ativo" : ""}`}
+              style={{ animationDelay: `${420 + i * 26}ms` }}
               cx={x}
               cy={y}
               r={ativo === i ? 4 : 2.4}
@@ -151,24 +158,48 @@ function GraficoSerie({ pontos }: { pontos: PontoSerie[] }) {
               y={PAD_TOP - 10}
               width={22}
               height={A - PAD_TOP - PAD_BOT + 20}
-              tabIndex={0}
-              role="button"
-              aria-label={`${mesAno(pontos[i]!.mes)}: ${num(pontos[i]!.focos)} focos, ${num(pontos[i]!.focos_em_ti)} dentro de terras indígenas${i === ultimo ? " (mês parcial)" : ""}`}
+              aria-hidden="true"
               onMouseEnter={() => setAtivo(i)}
               onMouseLeave={() => setAtivo(null)}
-              onFocus={() => setAtivo(i)}
-              onBlur={() => setAtivo(null)}
-              onTouchStart={() => setAtivo(i)}
             />
           </g>
         ))}
+
       </svg>
+
+      <details className="serie-tabela">
+        <summary>Ver os números mês a mês</summary>
+        <table>
+          <caption className="sr-only">
+            Focos de calor por mês, últimos {pontos.length} meses
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Mês</th>
+              <th scope="col">Focos de calor</th>
+              <th scope="col">Focos em terra indígena</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pontos.map((item, i) => (
+              <tr key={item.mes}>
+                <th scope="row">
+                  {mesAno(item.mes)}{i === ultimo ? " (parcial)" : ""}
+                </th>
+                <td>{num(item.focos)}</td>
+                <td>{num(item.focos_em_ti)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
 
       <p className="serie-tooltip" role="status">
         {p
           ? `${mesAno(p.mes)} · ${num(p.focos)} focos · ${num(p.focos_em_ti)} em TI${ativo === ultimo ? " · parcial" : ""}`
-          : "Toque ou passe o mouse sobre um mês"}
+          : "Abra “Ver os números mês a mês” para a tabela completa"}
       </p>
+
       <p className="serie-legenda">
         Linha grossa: total de focos. Linha fina: focos dentro de terras
         indígenas. Traço tracejado: último mês parcial.
@@ -177,7 +208,52 @@ function GraficoSerie({ pontos }: { pontos: PontoSerie[] }) {
   );
 }
 
+/* ---------- Card de vidro na pilha do mapa ----------
+ * Nasce RECOLHIDO em todos os tamanhos: o mapa é o conteúdo principal.
+ * O <summary> se comporta como botão: rótulo curto, seta que gira e o
+ * estado dito por extenso para leitor de tela. */
+
+export function SeriePainel() {
+  const [aberto, setAberto] = useState(false);
+
+  return (
+    <details
+      className="glass serie-painel"
+      open={aberto}
+      onToggle={(e) => setAberto((e.currentTarget as HTMLDetailsElement).open)}
+    >
+      <summary className="serie-painel-summary">
+        <svg
+          className="serie-painel-seta"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+        Estatísticas
+        <span className="sr-only">
+          {aberto
+            ? " — recolher estatísticas de focos de calor no Brasil"
+            : " — mostrar estatísticas de focos de calor no Brasil"}
+        </span>
+      </summary>
+      <div className="serie-painel-corpo">
+        <SerieCards />
+      </div>
+    </details>
+  );
+}
+
 /* ---------- Faixa de cards de série histórica ---------- */
+
+
 
 export function SerieCards() {
   const kpi = useQuery(kpiSerieQueryOptions);
@@ -221,7 +297,12 @@ export function SerieCards() {
 
   return (
     <section className="serie-bloco" aria-label="Série histórica de focos de calor">
-      <div className="serie-strip">
+      <div
+        className="serie-strip"
+        tabIndex={0}
+        role="group"
+        aria-label="Cards da série histórica, rolagem horizontal"
+      >
         <article className="glass serie-card">
           <p className="serie-num">
             <strong>{num(d.focos_periodo)}</strong> focos de calor no Brasil

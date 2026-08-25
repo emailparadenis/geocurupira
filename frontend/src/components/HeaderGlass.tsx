@@ -67,7 +67,12 @@ export function HeaderGlass({ dias }: { dias: number }) {
         </p>
       </div>
 
-      <dl className="app-header-kpis">
+      <dl
+        className="app-header-kpis"
+        tabIndex={0}
+        role="group"
+        aria-label="Indicadores do painel, rolagem horizontal"
+      >
         {kpis.map((kpi) => (
           <div className="kpi" key={kpi.id}>
             <dt>{kpi.label}</dt>
@@ -84,13 +89,15 @@ export function HeaderGlass({ dias }: { dias: number }) {
               }
             >
               {kpi.valor != null ? kpi.valor.toLocaleString("pt-BR") : "—"}
+              {/* dl > div só aceita dt/dd: a janela vive dentro do dd. */}
+              <span className="kpi-janela" aria-hidden="true">
+                {kpi.sub}
+              </span>
             </dd>
-            <p className="kpi-janela" aria-hidden="true">
-              {kpi.sub}
-            </p>
           </div>
         ))}
       </dl>
+
 
       {/* Carimbo de hora real, lido da base — nunca adjetivo de estado. */}
       <p className="app-header-status">

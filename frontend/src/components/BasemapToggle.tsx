@@ -8,20 +8,14 @@ interface BasemapToggleProps {
 /*
  * Alternância de camada base — controle em vidro no canto superior esquerdo
  * do mapa (abaixo do cabeçalho), alvos de toque ≥ 44px.
- * "Claro" é o modo de leitura ao ar livre, sob sol, no celular.
  */
 const OPCOES: Array<{ id: CamadaBase; rotulo: string; descricao: string }> = [
-  { id: "mapa", rotulo: "Mapa", descricao: "Mapa cartográfico escuro (CARTO)" },
-  {
-    id: "claro",
-    rotulo: "Claro",
-    descricao: "Mapa claro para leitura ao ar livre (OpenFreeMap Positron)",
-  },
   {
     id: "satelite",
     rotulo: "Satélite",
     descricao: "Imagens de satélite (NASA EOSDIS GIBS)",
   },
+  { id: "mapa", rotulo: "Mapa", descricao: "Mapa cartográfico escuro (CARTO)" },
 ];
 
 export function BasemapToggle({ camada, onTrocar }: BasemapToggleProps) {

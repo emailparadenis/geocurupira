@@ -6,7 +6,7 @@ import { formatarDataHora, ordenarAlertas } from "../lib/alertas";
 import { FilterBar } from "./FilterBar";
 import { AlertCard } from "./AlertCard";
 import { AlertDetail } from "./AlertDetail";
-import { SerieCards } from "./SerieCards";
+
 
 interface AlertsPanelProps {
   alertas: Alerta[];
@@ -63,8 +63,17 @@ export function AlertsPanel({
   onSelecionar,
 }: AlertsPanelProps) {
   const [expanded, setExpanded] = useState(false);
+  const [compacto, setCompacto] = useState(false);
   const painelRef = useRef<HTMLElement>(null);
   const ordenados = useMemo(() => ordenarAlertas(alertas), [alertas]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1049.98px)");
+    const aplicar = () => setCompacto(mq.matches);
+    aplicar();
+    mq.addEventListener("change", aplicar);
+    return () => mq.removeEventListener("change", aplicar);
+  }, []);
 
   /*
    * Interação mapa → lista: ao selecionar um ponto no mapa, o painel expande
@@ -101,10 +110,11 @@ export function AlertsPanel({
   /*
    * Lista truncada na janela de 100: o badge (e o anúncio a leitores de
    * tela) mostram o total real que atende aos filtros (Content-Range).
+   * Cada ramo produz a frase completa por si, evitando sufixo duplicado.
    */
   const truncado = ordenados.length === 100 && totalAlertas != null;
   const textoContagem = truncado
-    ? `Mostrando os 100 mais recentes de ${totalAlertas.toLocaleString("pt-BR")}`
+    ? `Mostrando os 100 mais recentes de ${totalAlertas.toLocaleString("pt-BR")} alertas`
     : `${ordenados.length.toLocaleString("pt-BR")} alertas`;
 
   return (
@@ -146,14 +156,14 @@ export function AlertsPanel({
             ? "Carregando alertas…"
             : erro
               ? "Falha ao carregar os alertas."
-              : truncado
-                ? `${textoContagem} alertas ${periodoTexto}.`
-                : `${textoContagem} ${periodoTexto}.`}
+              : `${textoContagem} ${periodoTexto}.`}
         </p>
 
-        <div id="alerts-panel-body" className="alerts-panel-body">
-          <SerieCards />
-
+        <div
+          id="alerts-panel-body"
+          className="alerts-panel-body"
+          inert={compacto && !expanded ? true : undefined}
+        >
           <FilterBar ufs={ufsDisponiveis} />
 
           {carregando ? (
@@ -227,6 +237,9 @@ export function AlertsPanel({
             ultimoFoco={ultimoFoco}
             carregando={carregandoUltimoFoco}
           />
+
+
+
 
           <Link to="/como-funciona" className="panel-link">
             Como funciona o painel

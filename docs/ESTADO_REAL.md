@@ -86,3 +86,42 @@ Pelo mesmo motivo, `vw_kpi_serie` compara o mês corrente com a **janela
 equivalente** do ano anterior (dia 1 até o mesmo dia), nunca com o mês fechado —
 e desde a migração 0019 os campos de 12 meses usam a **mesma** janela de
 calendário, para que a razão entre eles seja legítima.
+
+## Reverificação — 2026-08-25, 17h UTC
+
+Consulta única ao banco, para conferir se alguma linha acima envelheceu no
+mesmo dia. **Nenhuma envelheceu**: todas as contagens desta versão continuam
+exatas.
+
+| Item | Documentado acima | Banco hoje |
+| --- | --- | --- |
+| `foco_calor` | 143.978 | **143.978** |
+| `area_protegida` | 664 | **664** |
+| `municipio_ibge` | 5.570 | **5.570** |
+| `auto_infracao_ibama` | 13.692 | **13.692** |
+| `alerta_gerado` | 246 (109 + 137, 81 críticos) | **246 (109 + 137, 81 críticos)** |
+| `alerta_desmatamento` | 0 | **0** |
+| `inscricao_alerta` / `notificacao` | 0 / 0 | **0 / 0** |
+| Último foco carregado | 2026-08-24 19:36 UTC | **2026-08-24 19:36 UTC** |
+| Falhas de cron em 24 h | 0 | **0** |
+
+`inscricao_alerta` voltar a zero é resultado esperado, não ausência de teste: a
+suíte do Bloco A rodou nesta data (20 de 20) e a rotina de limpeza apagou as 11
+linhas que ela mesma criou.
+
+`envio_email_ativo` segue **false** em `vw_estado_envio`. Enquanto for, nenhum
+email sai — nem alerta, nem o de confirmação do double opt-in. Quem se cadastrar
+não recebe nada, e a tela de sucesso do formulário diz isso com todas as letras
+porque lê essa mesma view.
+
+### Mudanças de produto do dia que a documentação teve de acompanhar
+
+Nenhuma delas toca o banco; todas mudam o que a documentação afirmava.
+
+| Mudança | Onde foi acertado |
+| --- | --- |
+| **Modo claro removido** do painel (decisão de produto) | `DESIGN_TOKENS.md` §10.1 e §11 marcadas como histórico; `CLAUDE.md` §8 |
+| Camada base padrão passou a ser **satélite** | `DESIGN_TOKENS.md` §11 |
+| Painel lateral de 326 px para **424 px** | `DESIGN_TOKENS.md` §7 |
+| OpenFreeMap deixou de ser consumido | `teste_links_fontes.py` (26 → 24 verificações) e seção de licenças do painel |
+| Espelho `frontend/` ressincronizado com o commit `2809c334` | Este documento |

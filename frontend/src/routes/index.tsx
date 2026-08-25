@@ -12,10 +12,12 @@ import {
   ultimoFocoQueryOptions,
 } from "../lib/api";
 import type { Alerta, CamadaBase } from "../lib/alertas";
+import { aplicarCamada, lerCamada } from "../lib/camada";
 import { MapView } from "../components/MapView";
 import { HeaderGlass } from "../components/HeaderGlass";
 import { AlertsPanel } from "../components/AlertsPanel";
 import { BasemapToggle } from "../components/BasemapToggle";
+import { SeriePainel } from "../components/SerieCards";
 
 /*
  * Estado da lista na URL: UF, prioridade, regra (tipo) e período em dias.
@@ -56,20 +58,17 @@ export const Route = createFileRoute("/")({
 function MapPage() {
   const busca = Route.useSearch();
   const [selecionado, setSelecionado] = useState<Alerta | null>(null);
-  const [camada, setCamada] = useState<CamadaBase>("mapa");
+  /* Satélite é a camada padrão do painel. */
+  const [camada, setCamada] = useState<CamadaBase>("satelite");
 
-  /*
-   * O modo "Claro" é de leitura em campo: o vidro dos cards passa a claro e
-   * a tipografia fica mais generosa. Marcamos a raiz para o CSS reagir.
-   */
+  /* A escolha da pessoa persiste entre rotas: marcamos a raiz do documento. */
   useEffect(() => {
-    document.documentElement.dataset["camada"] = camada;
-    return () => {
-      delete document.documentElement.dataset["camada"];
-    };
+    setCamada(lerCamada());
+  }, []);
+
+  useEffect(() => {
+    aplicarCamada(camada);
   }, [camada]);
-
-
 
   // Filtros válidos aplicados no servidor (querystring PostgREST).
   const filtros = useMemo(() => {
@@ -125,7 +124,10 @@ function MapPage() {
       <div className="top-left-stack">
         <HeaderGlass dias={filtros.dias} />
         <BasemapToggle camada={camada} onTrocar={setCamada} />
+        <SeriePainel />
       </div>
+
+
       <AlertsPanel
         alertas={alertas}
         totalAlertas={alertasQuery.data?.total ?? null}

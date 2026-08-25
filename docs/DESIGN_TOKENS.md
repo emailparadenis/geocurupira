@@ -84,7 +84,7 @@ de contexto, nunca é só decoração (espec §2).
 
 ## 7. Responsividade (espec §12, adaptada ao mapa)
 
-- ≥1050 px: mapa + painel lateral fixo à direita (~326 px, radius 24)
+- ≥1050 px: mapa + painel lateral fixo à direita (**424 px**, radius 24)
 - 820–1049: painel estreito, textos secundários ocultos
 - ≤819: ficha de alerta em **bottom sheet** radius 26–28; controles
   `left/right: 12px`; alvo de toque mínimo **44×44 px**
@@ -126,7 +126,17 @@ metadados em produção para atingir AA.
 **Pilha de fonte.** `Helvetica, Arial` substituídos por `system-ui` na cauda do
 fallback. Inter continua sendo a face servida.
 
-### Paleta do modo claro (camada base OpenFreeMap Positron)
+### Paleta do modo claro (camada base OpenFreeMap Positron) — REMOVIDA DO PRODUTO
+
+> **Histórico, não vigente.** O modo claro foi retirado do painel em
+> **25/08/2026**, por decisão de produto do Denis: o resultado visual não
+> convenceu. Saiu o código todo — o valor `"claro"` de `CamadaBase`, a paleta,
+> o estilo Positron, o bloco `[data-camada="claro"]` do CSS e a citação ao
+> OpenFreeMap na seção de licenças do painel. O seletor de camada base tem duas
+> opções, Mapa e Satélite, e **satélite é o padrão**.
+>
+> A tabela abaixo fica registrada porque foi auditada e é o que fundamentaria
+> um eventual retorno do modo. Nada nela descreve a interface de hoje.
 
 O modo claro é adaptação da §5, não uma segunda identidade. Cada valor abaixo é
 a **mesma matiz** da família de origem, escurecida para contraste AA sobre vidro
@@ -193,6 +203,13 @@ que é literalmente o que a linha representa.
 
 ## 11. Terceiro provedor de camada base — comparação e decisão (2026-08-25)
 
+> **Decisão revertida no mesmo dia.** O OpenFreeMap foi escolhido, implementado
+> e depois **retirado** junto com o modo claro (ver aviso na §10.1). A comparação
+> abaixo continua válida como método e como registro de licenças — foi ela que
+> descartou EOX e ESRI por termos de uso —, mas o painel hoje serve **duas**
+> camadas, não três: CARTO Dark Matter e NASA GIBS. O `teste_links_fontes.py`
+> deixou de verificar o endpoint do OpenFreeMap pelo mesmo motivo.
+
 Critério de decisão na ordem fixada no prompt: **(1) licença e exigência de
 atribuição, (2) frequência de atualização, (3) latência e peso em 3G.** Estética
 entra depois, como desempate, nunca antes.
@@ -223,14 +240,22 @@ serviço público sair do ar, sobe-se o próprio. Nenhum outro candidato oferece
 isso. Risco conhecido e registrado: é mantido por uma pessoa (Zsolt Ero), sem
 SLA. Atribuição obrigatória: `OpenFreeMap © OpenMapTiles Data from OpenStreetMap`.
 
-**Papel de cada camada no painel** — três camadas com três funções distintas,
-não três opções redundantes:
+**Papel de cada camada no painel** — cada camada com uma função distinta, não
+opções redundantes:
 
 | Camada | Fornecedor | Para quê |
 | --- | --- | --- |
-| Escuro (padrão) | CARTO Dark Matter | Leitura noturna e em tela; máximo contraste para os marcadores de severidade |
-| Satélite | NASA GIBS MODIS | "O que aconteceu ontem" — mosaico diário, 250 m |
-| **Claro (novo)** | **OpenFreeMap Positron** | **Leitura em campo, sob sol direto** — o modo escuro desaparece na tela de celular ao ar livre |
+| **Satélite (padrão desde 25/08/2026)** | NASA GIBS MODIS | "O que aconteceu ontem" — mosaico diário, 250 m. Abre mostrando o território, não a abstração cartográfica |
+| Escuro | CARTO Dark Matter | Leitura noturna e em tela; máximo contraste para os marcadores de severidade |
+| ~~Claro~~ | ~~OpenFreeMap Positron~~ | **Removida em 25/08/2026** — ver aviso na §10.1 |
+
+Consequência de o satélite virar padrão: o scrim dos controles do MapLibre e o
+contraste do vidro passam a ser exercitados **no primeiro carregamento**, não
+só quando alguém troca de camada. É a condição mais hostil das duas, e é a que
+o parecer E mediu sobre nuvem do mosaico NASA — `.kpi dt` a 5,42:1 e a
+atribuição a 7,01:1 depois das correções. O halo escuro de 3,5 px sob o traço
+das terras indígenas, que só aparece na camada de satélite, agora também sobe
+já na montagem inicial.
 
 ## 12. Referência do Felt Maps — o arquivo NÃO existe (achado registrado)
 

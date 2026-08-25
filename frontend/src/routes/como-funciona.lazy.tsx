@@ -50,15 +50,17 @@ const PASSOS = [
 ];
 
 /*
- * Entrada escalonada conforme a pessoa rola (80/160/240/320 ms). Sob
- * prefers-reduced-motion o conteúdo já nasce visível, sem animação.
+ * Entrada escalonada conforme a pessoa rola (80/160/240/320 ms), com um
+ * conector em SVG ligando os quatro passos: o desenho segue o caminho que o
+ * dado percorre. Sob prefers-reduced-motion o conteúdo já nasce visível, o
+ * conector nasce desenhado e nada corre.
  */
 function PassosDoDado() {
-  const listaRef = useRef<HTMLOListElement>(null);
+  const fluxoRef = useRef<HTMLDivElement>(null);
   const [visivel, setVisivel] = useState(false);
 
   useEffect(() => {
-    const alvo = listaRef.current;
+    const alvo = fluxoRef.current;
     if (!alvo) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setVisivel(true);
@@ -78,22 +80,50 @@ function PassosDoDado() {
   }, []);
 
   return (
-    <ol
-      ref={listaRef}
-      className={`doc-passos${visivel ? " doc-passos--visivel" : ""}`}
+    <div
+      ref={fluxoRef}
+      className={`doc-fluxo${visivel ? " doc-fluxo--visivel" : ""}`}
     >
-      {PASSOS.map((passo, i) => (
-        <li className="glass doc-passo" key={passo.titulo}>
-          <span className="doc-passo-num" aria-hidden="true">
-            {i + 1}
-          </span>
-          <div>
-            <h3>{passo.titulo}</h3>
-            <p>{passo.texto}</p>
-          </div>
-        </li>
-      ))}
-    </ol>
+      {/*
+       * Conector do fluxo. Esta é a ÚNICA animação contínua do painel
+       * (edge-flow): aqui o movimento É o conteúdo — o dado atravessa as
+       * etapas, do satélite ao encaminhamento. Animação contínua sobre
+       * alerta de fogo continua proibida: ali o movimento só chamaria
+       * atenção para um dado que já é grave por si.
+       */}
+      <svg
+        className="doc-conector"
+        viewBox="0 0 2 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path className="doc-conector-traco" d="M1 0 V100" pathLength={1} />
+        <path className="doc-conector-fluxo" d="M1 0 V100" pathLength={1} />
+      </svg>
+
+      <ol className="doc-passos">
+        {PASSOS.map((passo, i) => (
+          <li className="glass doc-passo" key={passo.titulo}>
+            <svg
+              className="doc-passo-no"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="12" cy="12" r="5.5" />
+            </svg>
+            <span className="doc-passo-num" aria-hidden="true">
+              {i + 1}
+            </span>
+            <div>
+              <h3>{passo.titulo}</h3>
+              <p>{passo.texto}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -340,10 +370,8 @@ function ComoFuncionaPage() {
             <li>
               <p>
                 <strong>Mapas de base:</strong> &quot;© OpenStreetMap
-                contributors © CARTO&quot; (modo escuro), &quot;OpenFreeMap ©
-                OpenMapTiles Data from OpenStreetMap&quot; (modo claro,
-                MIT/ODbL) e imagens de satélite NASA EOSDIS GIBS (domínio
-                público).
+                contributors © CARTO&quot; (modo escuro) e imagens de satélite
+                NASA EOSDIS GIBS (domínio público).
               </p>
             </li>
           </ul>

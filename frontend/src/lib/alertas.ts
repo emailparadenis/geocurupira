@@ -8,9 +8,8 @@ export type Prioridade = "CRITICA" | "ALTA" | "MEDIA" | "BAIXA";
 
 export type TipoAlerta = "FOCO_PROXIMO_TI" | "REINCIDENCIA_H3";
 
-/* Camada base do mapa: CARTO dark (padrão), OpenFreeMap Positron (claro)
-   ou satélite NASA GIBS. */
-export type CamadaBase = "mapa" | "claro" | "satelite";
+/* Camada base do mapa: satélite NASA GIBS (padrão) ou CARTO dark. */
+export type CamadaBase = "mapa" | "satelite";
 
 export interface GeometriaPonto {
   type: "Point";

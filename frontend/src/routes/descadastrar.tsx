@@ -39,6 +39,9 @@ function DescadastrarPage() {
       titulo="Cancelar alertas"
       carregando="Removendo seu cadastro…"
       acao={descadastrarInscricao}
+      automatico={false}
+      rotuloConfirmar="Confirmar cancelamento"
+      avisoAntes="Esta página ainda não cancelou seu cadastro. Se você confirmar, seu email, sua organização e seus dados de contato serão removidos da lista de alertas. A ação só começa depois do clique no botão abaixo."
     />
   );
 }

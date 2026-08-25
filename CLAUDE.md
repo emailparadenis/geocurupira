@@ -288,7 +288,9 @@ jobs `guardiao_*` já estão ativos; o upgrade para o caminho HTTP usa o Vault
 Estado em 25/08/2026, 12h UTC. CONCLUÍDOS: itens 1, 2 e 3 (infra, cargas
 IBGE/FUNAI/INPE/IBAMA, motor validado com 246 alertas reais) e item 6 em
 versão 2 (painel Lovable com dados reais, cadastro público, série histórica
-de 13 meses, três camadas de mapa). ABERTOS: item 4 (DETER), item 5 (ICMBio),
+de 13 meses, duas camadas de mapa — satélite, que é o padrão, e cartográfica
+escura; o modo claro foi implementado e removido em 25/08/2026). ABERTOS:
+item 4 (DETER), item 5 (ICMBio),
 item 7 (email — bloqueia a utilidade real do cadastro) e item 8 (dados.gov.br,
 **ELIMINATÓRIO** para a admissibilidade).
 
