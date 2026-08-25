@@ -906,3 +906,107 @@ segundos. Já é cacheado por uma hora no cliente (`CACHE_LONGO` em `api.ts`), m
 é o primeiro candidato a otimização se o painel for aberto em 3G real — as
 opções seriam simplificar mais no servidor, ou servir como tiles vetoriais em
 vez de um GeoJSON único.
+
+## Fase 10 — parecer C (design e fidelidade aos tokens)
+
+**VEREDITO: APROVADO COM RESSALVAS.** Nenhum veto.
+
+### O que passou, e era o mais difícil
+
+Registro primeiro o que está fiel, porque é o que sustenta a decisão de não
+vetar:
+
+- **As quatro famílias de severidade sobrevivem ao modo claro sem trocar de
+  identidade.** Conferido matiz a matiz em HSL: vinho 352°→351°, dourado
+  37°→38°, ciano 177°→177°, verde 146°→145°. Era o item de maior risco da
+  rodada — criar um segundo tema costuma virar uma segunda identidade — e é o
+  mais bem resolvido.
+- **Regra anti-daltonismo íntegra nos dois modos**: ícone (▲ ● ◆ ■) mais rótulo
+  textual, estrutural e independente da camada; raio do marcador 10 / 8,5 / 7 /
+  5,5 px, e o anel de seleção escalonando junto.
+- **Movimento com os números exatos da §12, não aproximados**: `card-enter
+  520ms`, escalonamento 80/160/240/320 ms, transição composta 240/620/180 ms,
+  `flyTo` com `curve: 1.42` e `speed: 1.2`. A aproximação em JavaScript da curva
+  `cubic-bezier(0.2,0.8,0.2,1)` foi conferida **termo a termo, polinômio e
+  derivada** — está algebricamente correta.
+- **Nada anima sobre dado de fogo.** Sem `ambient-breathe`, sem glow, sem pulso
+  nos marcadores, sem contador animado. Era o coração do pedido de tom.
+- **Vidro da §5 replicado ao caractere** e §8 cumprida: nenhum texto solto sobre
+  os tiles, preenchimento de TI sempre abaixo do teto de 18%.
+- **`prefers-reduced-motion` exemplar**: cobre CSS, `flyTo`→`jumpTo`,
+  `easeTo`→`jumpTo`, o véu de troca de camada e o `scrollIntoView`.
+- **O mês parcial é comunicado por cinco codificações redundantes**: traço
+  tracejado no último segmento, "· parcial" no tooltip, "(mês parcial)" no
+  `aria-label`, "mês ainda em andamento" no card e explicação na legenda.
+
+### Os achados
+
+**T1 — o ponto de status pulsa para sempre, inclusive depois de carregar.**
+`.status-dot--ok` trocava apenas o `background` e não desligava a animação
+`infinite`. Painel carregado com sucesso ficava com um ponto piscando ao lado do
+carimbo de hora. Viola duas regras de uma vez: "brilho em alta frequência" é
+proibição explícita da §9, e a §6 manda que a animação explique **mudança de
+contexto** — esta persistia justamente quando nada mais mudava.
+
+**T2 — o painel "Alertas" abria com estatística, não com alertas.** No celular,
+com o bottom sheet recolhido em `max-height: 30dvh`, cabem a alça, o título e o
+topo da faixa de série: **a lista de alertas ficava abaixo da dobra no estado
+padrão**. O usuário precisava expandir para chegar ao objeto que dá nome ao
+painel. A inversão de hierarquia mais consequente da rodada.
+
+**T3 — no modo claro o vidro sobrevive no contêiner e morre no card.** O
+`.glass` está correto; mas `.alert-card`, `.kpi`, `.acao-card`, `.filter-pill` e
+`.empty-state` usavam `rgba(255,255,255,0.92)` — branco quase opaco, sem
+gradiente, sem blur, dentro de um contêiner esbranquiçado. O card deixava de ler
+como superfície e passava a ler como buraco. É o mais perto que o código chegou
+da proibição de "cards brancos".
+
+**T4 — o modo claro achatava a hierarquia de botões que o escuro acerta.** Como
+`.acao-email` carrega `class="acao-copiar acao-email"`, o gradiente principal
+aplicado a `.acao-copiar` produzia **dois botões preenchidos idênticos por
+órgão** — seis na ficha.
+
+**T5 — o botão mais forte da ficha era o que não funciona.** "Envio automático
+(indisponível)" ocupava o slot de ação primária, acima das três ações reais. O
+texto está certo e não muda uma palavra; o peso visual é que estava errado.
+
+**T6 — o modo claro não atravessava as rotas, e havia um bug latente sério.**
+`data-camada` era escrito só pela rota `/`. Quem estivesse em campo, no sol,
+alternasse para "Claro" e tocasse em "Seja um Guardião" caía numa página escura.
+E `.form-campo input` tem `background: rgba(2,2,2,.55)` sem override claro,
+enquanto `--text-primary` no modo claro é `#0e1011`: **preto sobre preto** no
+instante em que o modo claro alcançasse o formulário.
+
+**T7 a T11 — disciplina de token.** `--dur-fast` e `--dur-scene` declarados e
+nunca usados, com ~15 transições em `0.2s ease` improvisado no lugar deles; uma
+**terceira curva de Bézier inventada** (`cubic-bezier(0.32,0.72,0,1)`, a curva
+de sheet do iOS) em três lugares; três dourados diferentes para o mesmo papel;
+`var(--acento-dourado, #d8b26a)` referenciando uma variável inexistente com
+fallback fora da paleta; rótulo de eixo em 9 px, abaixo do mínimo de 10;
+espaçamento fora da grade de 4 px em ~18 ocorrências; e hierarquia numérica
+invertida — o número da série em 22 px/700 gritava mais alto que o KPI do
+cabeçalho em 20 px/600.
+
+**T10 — colisão semântica no gráfico.** As séries usavam `--cyan` e `--gold`,
+que na §3 significam MÉDIA e ALTA: uma linha dourada convivia, na mesma coluna,
+com badges dourados de severidade ALTA. A correção tem respaldo na própria
+especificação — a linha de "focos em terra indígena" passa a usar o roxo
+`#C8ADF3`, que a §3 já atribui a terras indígenas, que é literalmente o que a
+linha representa.
+
+### O que ficou registrado na especificação
+
+`docs/DESIGN_TOKENS.md` ganhou a **§10.1**, com a paleta do modo claro inteira,
+matiz por matiz, e duas regras que decorrem dos achados:
+
+1. **Um papel, um token.** Se o mesmo papel precisar de duas luminâncias (traço
+   e texto), são dois tokens nomeados — nunca três hexadecimais soltos no CSS.
+2. **A lista de animação contínua é fechada e não cresce sem parecer.** Hoje tem
+   dois itens: esqueleto de carregamento e barra indeterminada de verificação,
+   ambos cessando quando o estado que explicam termina. Nenhuma animação
+   contínua sobre dado de fogo, nem sobre estado já resolvido.
+
+Observação do parecer que **vai além** do texto atual da especificação e fica
+registrada como sugestão futura, não como desvio: no mapa, a redundância de
+severidade é apenas por tamanho, e 10 px contra 8,5 px não é distinguível num
+marcador isolado. Se a §3 for revista, `icon-image` por severidade é o caminho.

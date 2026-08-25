@@ -55,11 +55,11 @@ número não deve ser publicado com esse nome.
 | CLAUDE.md §8: "TIs ≈ 780" | 664 no layer `tis_poligonais` | Corrigido |
 | DEPLOYMENT §3-bis "PENDENTE" | Schema exposto e funcionando | Corrigido |
 | ARCHITECTURE: "coluna gerada stored" para H3 | `h3_res8 text not null` preenchida na ingestão | Corrigido |
-| README: "13.590 focos (agosto/2026)" | 143.978 focos, 13 meses | **Atualizar** — o número descreve hoje 9,4% da base |
-| README/EDITAL: "228 alertas" | **246** | **Atualizar**, e nunca fixar: mudou sozinho durante o próprio sprint |
+| README: "13.590 focos (agosto/2026)" | 143.978 focos, 13 meses | Corrigido |
+| README/EDITAL: "228 alertas" | **246** | Corrigido. E nunca fixar no código: mudou sozinho durante o próprio sprint, quando o cron rodou depois da carga histórica |
 | ESTADO_REAL anterior: "`auto_infracao_ibama` = 0" | 13.692 | Corrigido nesta versão |
 | ESTADO_REAL anterior: "FOCO_PROXIMO_TI em investigação, 0 alertas" | Regra ATIVA, 109 alertas | Corrigido nesta versão |
-| "cruza cinco camadas federais" | 4 com dado (INPE, FUNAI, IBGE, IBAMA), 2 com regra pronta e sem dado | **Atualizar**: eram 3, agora são 4 |
+| "cruza cinco camadas federais" | 4 com dado (INPE, FUNAI, IBGE, IBAMA), 2 com regra pronta e sem dado | Corrigido: são 4 carregadas de 6 previstas. `CLAUDE.md` §1 ainda dizia "cinco" e foi acertado no mesmo dia |
 | "motor roda de hora em hora" | 5 jobs `guardiao_*` ativos, sem falha | Sem divergência |
 | "RLS protege dados de contato" | anon negado em `comunidade`, `notificacao`, `inscricao_alerta`, `desafio_pow`, `tentativa_cadastro` | Sem divergência — e endurecido na 0018 |
 
