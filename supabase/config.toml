@@ -1,0 +1,17 @@
+# Configuração da CLI do Supabase.
+#
+# Sem este arquivo, `supabase functions deploy` usava os defaults implícitos e
+# não havia registro em código de como a Edge Function é exposta.
+
+project_id = "guardiao-floresta"
+
+[db]
+major_version = 17
+
+[functions.motor_alertas]
+# verify_jwt = true rejeita requisições sem JWT válido, mas NÃO é suficiente
+# sozinho: a anon key é um JWT válido e é pública por definição, então
+# qualquer visitante do painel poderia disparar o motor e a rajada de emails.
+# A checagem que efetivamente fecha isso está no próprio index.ts, que exige
+# que o bearer seja a service_role key. Mantemos as duas camadas.
+verify_jwt = true

@@ -1,0 +1,44 @@
+name: Ingestão IBAMA (autos de infração)
+
+on:
+  schedule:
+    - cron: '0 6 * * *'   # diariamente às 06h UTC (03h Manaus)
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'full ou delta'
+        required: true
+        default: 'delta'
+      delta:
+        description: 'Janela em dias (só usado com modo=delta)'
+        required: false
+        default: '30d'
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Instala dependências
+        run: pip install -r requirements.txt
+
+      - name: Executa ingestão
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LOG_LEVEL: INFO
+        run: |
+          if [ "${{ github.event.inputs.modo }}" = "full" ]; then
+            python scripts/ingest_ibama.py --full
+          else
+            python scripts/ingest_ibama.py --delta "${{ github.event.inputs.delta || '30d' }}"
+          fi

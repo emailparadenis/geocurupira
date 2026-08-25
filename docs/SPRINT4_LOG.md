@@ -1,0 +1,504 @@
+# SPRINT 4 — Log de auditoria (append-only)
+
+Formato: cada entrada tem timestamp UTC-4 (Manaus), fase, ação, resultado.
+Escrito para auditoria por terceiros. Números sempre acompanhados da query
+ou comando que os produziu.
+
+---
+
+## [2026-08-25 00:05] Abertura da sprint
+
+Contrato de operação registrado: autonomia total exceto segredos, push
+remoto, deploy público e operações destrutivas. Invioláveis: anon-key-only
+no frontend; SRID 4674; alerta_gerado nunca deletado (arquivo em
+alerta_gerado_arquivo); migrações aplicadas são imutáveis (correção = nova
+migração guardiao_00NN); zero dado sintético no painel público.
+
+RISCO ABERTO (topo, conforme Fase 6.4): a SUPABASE_SERVICE_ROLE_KEY
+transitou pela área de transferência do operador e está em .env local
+(gitignored). Recomenda-se ROTAÇÃO após a sprint: dashboard → Settings →
+API keys → "Roll" na service_role → atualizar .env local e secrets do
+GitHub Actions. Dono: Denis. Prazo sugerido: antes da inscrição no edital.
+A chave NÃO aparece neste log nem em nenhum artefato.
+
+## [2026-08-25 00:15] Fase 0 — Reconhecimento
+
+- midias/ localizada: especificacao_visual_modelo_layout.md (84 KB, 20 secoes),
+  modelo_layout.css (tokens do video 1024x694), demo_modelo_layout.html,
+  modelo_layout.mp4 (11 MB, nao inspecionado frame a frame — os tres arquivos
+  textuais carregam os tokens ja normalizados do proprio video).
+- Tokens consolidados em docs/DESIGN_TOKENS.md: dark glassmorphism, fundo
+  radial verde-petroleo #325F5E->#020202, paleta ciano/dourado/roxo/rosa/
+  vinho, Inter, escala 4px, raios 8-28px, vidro blur 14-22px. Severidade
+  remapeada: CRITICA=vinho, ALTA=dourado, MEDIA=ciano, BAIXA=verde, com
+  icone+forma por severidade (anti-daltonismo, espec §16). Adaptacao propria
+  para legibilidade sobre satelite documentada (secao 8 do DESIGN_TOKENS).
+- Estado do banco levantado (queries e resultados em docs/ESTADO_REAL.md):
+  13.590 focos / 664 TIs / 5.570 municipios / 119 alertas (todos
+  REINCIDENCIA_H3) / IBAMA=0 / DETER=0. Cron guardiao_*: 3 jobs, 0 falhas.
+- B4 executado com anon key (publica por definicao):
+  P1 GET alerta_gerado?limit=3 -> 200, 3 linhas, 865ms
+  P2 GET vw_alertas_geojson -> 200, FeatureCollection 119 features, 762ms
+  P3 GET area_protegida?limit=2 -> 200
+  N1 GET comunidade -> 200 corpo=[] (RLS filtra tudo; zero vazamento)
+  N2 GET notificacao -> 200 corpo=[]
+  N3 POST comunidade -> 401 {"code":"42501"} (sem grant de INSERT)
+  N4 GET alerta_gerado_arquivo -> 401 {"code":"42501"} (sem grant pos-0005)
+
+## [2026-08-25 00:20] Fase 1 — B1 aberto
+
+Fato 1: ultimo foco data_hora = 2026-08-24 19:36 UTC (AQUA_M-T publica ~2
+passagens/dia). Fato 2: motor rodou 03:5x-04:05 UTC com janela de 3h sobre
+data_hora. Gap de ~8h entre ultimo dado e execucao -> zero e aritmetica,
+nao bug de predicado. Hipotese a validar por query isolada: com janela de
+24h a regra 2 produz alertas dos pares reais.
+
+## [2026-08-25 00:35] Fase 1 — B1 FECHADO com correcao
+
+Reconciliacao por query isolada (pares foco x TI Regularizada/Homologada,
+st_dwithin 5km geography):
+  janela 3h = 0 | 12h = 109 | 24h = 109 | 48h = 286 | 7d = 1.092 | agosto = 2.874
+Diagnostico: nenhum predicado quebrado. O AQUA_M-T passa 2x/dia; entre
+passagens a janela de 3h esta estruturalmente vazia. Zero era aritmetica
+correta sobre desenho de janela errado para a cadencia da fonte.
+Correcao: migracao guardiao_0010 (janela regras 1-2: 3h -> 24h; idempotente
+por uq_alerta_foco_area + on conflict do nothing). Execucao pos-migracao:
+  {total: 109, foco_proximo_ti: 109} -> 81 CRITICA (distancia 0, fogo DENTRO
+  de TI, 21 TIs distintas) + 28 ALTA (120 m a 4.974 m, 10 TIs).
+A tese do projeto (convergencia sobre TI) agora existe como alerta real.
+
+## [2026-08-25 00:40] Fase 1 — B5 decidido
+
+Decisao: capturar terrai_codigo AGORA (migracao guardiao_0011: coluna
+codigo_fonte + indice parcial; ingest_funai.py captura o campo), TROCAR a
+chave de conflito DEPOIS. Justificativa: trocar a chave com 664 linhas
+upsertadas pela chave antiga duplicaria a tabela na primeira reexecucao;
+a troca segura exige codigo_fonte populado primeiro (proximo ciclo semanal
+FUNAI ou reexecucao manual). Risco residual medido: 0 colisoes de homonimos
+na carga real (dedup intra-lote colapsou 0 linhas).
+
+## [2026-08-25 00:45] Fase 1 — B2 em andamento; B3 declarado
+
+B2: primeira tentativa falhou — dicionario SIFISC real difere do esperado
+(DAT_HORA_AUTO_INFRACAO, NUM_AUTO_INFRACAO, DS_BIOMAS_ATINGIDOS). Script
+corrigido com cadeias de fallback; recarga --delta 365d em andamento.
+
+B3 — DECLARACAO DE COBERTURA HONESTA (texto-base da pagina "Como funciona"):
+Carregadas e ativas: INPE focos de calor (satelite de referencia AQUA_M-T),
+FUNAI terras indigenas (664 poligonos), IBGE malha municipal (5.570).
+Carregada nesta sprint, ainda sem regra de alerta propria: IBAMA autos de
+infracao (camada consultiva).
+Ausentes por ora (regras prontas, dados nao ingeridos): DETER/PRODES
+(regra DESMAT_EM_TI dormente) e ICMBio UCs (regra FOCO_EM_UC_INTEGRAL
+dormente). O painel NAO afirma cruzamento de cinco camadas ativas; afirma
+tres ativas + uma consultiva + duas planejadas, com esta distincao explicita.
+
+B6 catalogado (correcao na Fase 6): README (PG15/h3-pg falsos), DEPLOYMENT
+(§3-bis PENDENTE obsoleto; TI~780 -> 664; teste por curl), CLAUDE.md §8
+(backlog desatualizado), ARCHITECTURE (coluna gerada stored inexistente).
+
+## [2026-08-25 01:05] Fase 1 — B2 FECHADO (apos 3 iteracoes de correcao)
+
+Tentativa 1: dicionario SIFISC divergente (DAT_HORA_, NUM_AUTO_, DS_BIOMAS_)
+  -> cadeias de fallback no ingest_ibama.py.
+Tentativa 2: zip particionado em CSVs anuais; script lia so o 1o (2 linhas)
+  -> concat de todos os CSVs (709.517 linhas, 2020-2026).
+Tentativa 3: datas ISO + dayfirst=True descartava 87% E trocava mes/dia
+  silenciosamente quando dia<=12 -> format="ISO8601" estrito.
+Resultado validado no banco (query count/min/max/pct):
+  13.692 autos | 2025-08-25 a 2026-08-22 | 99,1% com geom | 99,3% com valor | 27 UFs
+
+## [2026-08-25 01:10] Fase 4 — Lovable iniciado
+
+- list_workspaces: "Oliveira's Lovable" (pro). list_design_systems: vazio.
+- Projeto criado: id 71254537-1b5e-476d-8822-60f35e18f661.
+  DESVIO REGISTRADO: display_name ficou "Guardiao da Floresta" (o Lovable
+  nomeia automaticamente; nao ha tool de rename no MCP). Pedido era
+  "Guardioes". Sem impacto funcional; anotado para ajuste manual no editor.
+- Decisao de camada-base (com licenca validada):
+  SATELITE = NASA GIBS (MODIS/VIIRS true color, dominio publico, sem chave,
+    atribuicao "NASA EOSDIS GIBS") — reforca o argumento de reuso: mesma
+    familia de sensores que detecta os focos.
+  CARTOGRAFICA ESCURA = CARTO Dark Matter raster (atribuicao "(c)
+    OpenStreetMap contributors (c) CARTO"). Mapbox/Google vedados: ok.
+  EOX Sentinel-2 descartada (clausula NC ambigua p/ vitrine publica);
+  TerraBrasilis WMS descartado como base (instabilidade documentada), pode
+  entrar como overlay futuro.
+- Payload de TIs resolvido ANTES do frontend: migracao guardiao_0012
+  (vw_tis_mapa, st_simplifypreservetopology 0.005 grau, security_invoker,
+  grant a anon). Medido: 0,78 MB total / media 1,1 KB / maior 36 KB. Com
+  gzip do PostgREST ~= 200 KB. Dentro do orcamento 3G.
+- set_project_knowledge gravado: contrato de API (anon key APENAS +
+  Accept-Profile guardiao), contrato de colunas, tokens, regras editoriais
+  (painel PREPARA encaminhamento, nunca "envia denuncia"), proibicao de
+  dado sintetico, cobertura honesta B3.
+- Metodo ajustado: send_message estoura o idle de 300s do transporte MCP;
+  R1 enviada e aceita 05:10:40Z; acompanhamento por list_messages/get_diff.
+- Fase 2 disparada em paralelo: Agente A (dados) e Agente F (edital)
+  rodando em background; B/C/D/E/G entram apos R3 ter codigo real.
+
+## [2026-08-25 01:25] Fase 2 — Pareceres A e F entregues
+
+AGENTE A (dados): APROVADO COM RESSALVAS. 10 verificacoes query-a-query,
+todas aprovadas: 228 alertas (109 FPT = 81 CRITICA + 28 ALTA; 119 RH3),
+664/511 TIs, 13.590 focos ints, 13.692 autos IBAMA 99,1% geo, 0 problema
+de SRID/bbox/EMPTY/duplicata. Ressalvas acatadas:
+  R1: formulacao "664 mapeadas / 511 cobertas" -> vai no tooltip do KPI.
+  R2: vw_tis_mapa misturava Polygon/MultiPolygon -> RESOLVIDO NA RAIZ,
+      migracao guardiao_0013 (st_multi na view).
+  R3: VETO a "tempo real" -> painel usa freshness por max(data_hora) com
+      texto do parecer; proibicao registrada na mensagem R3 ao Lovable.
+  R4: IBAMA e consultiva, 3 dias de defasagem da fonte -> texto acatado.
+  D1: 15 autos IBAMA com coordenadas corrompidas NA FONTE (troca de eixo;
+      ex. cd_auto 4IPIK95Z, 129QV255) -> IBAMA NAO sera plotada em mapa
+      nesta sprint (so lista contextual); se um dia for, filtro de bbox
+      obrigatorio. Registrado como risco de dado de origem.
+  D2: campo do gatilho RH3 e "h3_index" (nao h3_res8) - contrato ja correto.
+
+AGENTE F (edital): APROVADO COM RESSALVAS + VETO preventivo a ampliacao de
+escopo antes da inscricao. 9 achados com texto substituto exato (aplicacao
+na Fase 6): 5 camadas->formulacao honesta; TI 780->664/511; qualificar
+volumes INPE; satelite de referencia ok com frase precisa; README stack
+falsa; painel "construido"->em construcao ate ter URL; impacto formulado
+como estagio (81 criticos dentro de TI = melhor argumento, hoje ausente
+dos docs); basemap CARTO ok p/ concurso com atribuicao + plano B
+auto-hospedavel documentado; frontend precisa ser versionado no repo para
+replicabilidade. Notas honestas atuais: 1/3/3/2/3 (ponderada 2,4/5).
+Admissibilidade: cadastro dados.gov.br ELIMINATORIO pendente (nao deixar
+para o ultimo dia); rotacao da service key antes da inscricao.
+
+## [2026-08-25 01:30] Fase 3/4 — R1 e R2 concluidas no Lovable
+
+R1 (05:14Z): hierarquia dos 5 segundos implementada (KPIs vazios "—",
+cards com badge+TI+acao unica, ficha 3 secoes, filtros desabilitados com
+tooltip, /como-funciona esqueleto). R2 (05:18Z): tokens aplicados (fundo
+radial verde-petroleo, badges com icone+cor+contraste, card selecionado
+dourado, botao primario ciano com texto escuro AA, controles do mapa em
+vidro com scrim, reduced-motion sem brilho continuo). R3 enviada 05:2xZ:
+integracao PostgREST com formulacoes do Agente A embutidas.
+
+## [2026-08-25 02:05] Fases 3-4 — R3, R4, R5 concluidas; pareceres B, 0014
+
+R3 (commit 38d2b49): dados reais conectados; agente do Lovable corrigiu
+sozinho 3 defeitos na propria verificacao (worker MapLibre no Vite, tipagem
+exactOptionalPropertyTypes, e ordenacao alfabetica do servidor truncando
+criticas — trocou para criado_em.desc no servidor + severidade no cliente).
+R4 (commit 40cfd6c): alternancia CARTO/NASA GIBS (data D-1, maxzoom 9,
+atribuicao dinamica), halo escuro nos poligonos sobre satelite, payload JS
+estimado 0,6-0,9 MB, clustering 64/12, viewports 360/390/768/1280 testados,
+mapa<->lista com flyTo/jumpTo, AbortController 8s.
+R5 (commit 83c9ea2): acoes institucionais (MPF/FUNAI/IBAMA com canal real e
+"Copiar texto do encaminhamento"; regra editorial PREPARA-nao-envia),
+/como-funciona completa com secao de honestidade, a11y AA testada com
+Playwright pelo builder (Esc/foco de retorno, aria-labels pt-BR, minimo
+12px, contraste ~8,1:1, zoom 200%), glyphs auto-hospedados (dependencia
+demotiles eliminada).
+
+PARECER B (seguranca): APROVADO PARA DEPLOY. api.ts com um unico JWT
+(payload role=anon decodificado); headers certos; sem supabase-js; sem PII;
+knowledge limpo; repo limpo (.env gitignored, .env.example placeholders);
+6 testes negativos com anon PASSARAM inclusive rpc executar_todas_regras
+(401) e rpc enriquecer_focos (401). Recomendacoes acatadas:
+  B-R1 -> migracao guardiao_0014: SELECT por lista de colunas no
+    auto_infracao_ibama para anon (autuado_nome/autuado_cpfcnpj excluidas).
+  B-R2 -> registrado no risco aberto: .env em pasta Dropbox; rotacao da key.
+
+## [2026-08-25 02:10] Fase 5 — Suite de testes (evidencia)
+
+API (suite_fase5.py, 7/7 PASSOU):
+  T1 GET alerta_gerado limit=100 anon: 200, 100 linhas, geom GeoJSON Point, 878 ms
+  T2 contagem CRITICA via Prefer count=exact/Content-Range: 81 (esperado 81)
+  T3 RLS negativo: comunidade 200 '[]', notificacao 200 '[]', INSERT 401/42501
+  T4 pos-0014: select autuado_nome,autuado_cpfcnpj -> 401/42501; colunas publicas -> 200
+  T5 payload gzip no fio (1o carregamento): alertas 5 KB + TIs 247 KB +
+     municipios 2 KB + freshness 0 KB = 254 KB (orcamento 1,5 MB total c/ JS)
+  T6 filtro vazio (uf=eq.SC): 200 '[]'
+  T7 falha de rede: ConnectionError capturavel
+Banco:
+  T8 idempotencia: alerta_gerado 228 -> executa 2x -> 228/228, novos 0 e 0
+  T9 refresh materialized view concurrently OK nas duas MVs;
+     mv_focos_municipio_30d=1.444 linhas, mv_reincidencia_h3_30d=119;
+     indices unicos presentes (idx_mv_focos_mun, idx_mv_reinc_h3)
+  T10 cron 24h: 6 execucoes guardiao_*, 0 falhas
+Viewports/teclado/contraste: testes executados pelo builder do Lovable com
+Playwright (R4/R5) e revisao de codigo pelos agentes C/D/E em andamento —
+registrado com honestidade: nao dirigi browser local nesta sessao.
+
+## [2026-08-25 02:30] Fases 3/6 — R6 adversarial, pareceres C/D/E, correcoes
+
+PARECER R6 (Agente F como jurado, contra o produto real): 7 reprovacoes,
+todas com correcao exata — (1) KPIs 228 x badge "100 alertas" na mesma
+tela; (2) IBAMA prometida como "camada de consulta" + "13 mil" hardcoded,
+sem componente que a exiba; (3) "664 TIs da Amazonia Legal" (real: camada
+NACIONAL; AL tem ~420) + 664/511 hardcoded em tooltip ao lado de KPI vivo;
+(4) "e desmatamento" no subtitulo com 0 alertas de desmatamento possiveis;
+(5) title "Guardioes" x H1 "Guardiao da Floresta"; (6) KPIs sem janela
+temporal ao lado de lista com janela; (7) "AQUA_M-T" cru na ficha.
+Nota apresentacao/usabilidade: 4/5, sustentando 5/5 apos correcoes 1-5.
+O QUE SOBREVIVEU: zero numero inventado nos KPIs; editorial PREPARA-nao-
+envia 100%; atribuicoes completas; sem dependencia proprietaria; honestidade
+estrutural ("nao e tempo real", secao de limites, freshness da API).
+
+PARECERES C/D/E (agente combinado, codigo real):
+C (fidelidade visual) 4,0 — APROVADO C/ RESSALVAS: tokens hex a hex
+  corretos, vidro/gradiente/hierarquia fieis; ressalva dura: severidade so
+  por cor NO MAPA (raio fixo 7). + saturate ausente no vidro, KPI em
+  secondary, raio 12 no header, derivados fora do doc de tokens.
+D (performance) 4,5 — APROVADO C/ RESSALVAS: todos os itens de veto passam
+  (foco_calor so limit=1; alertas 100; TIs 1x cache; municipios in.();
+  cluster 64/12; abort 8s; lazy route; GIBS {z}/{y}/{x} CORRETO; glyphs
+  locais). Ressalvas: ~35 dependencias mortas do scaffolding; UFs por 500
+  linhas no cliente; sort sem memo; KPI TIs refem da consulta pesada.
+E (acessibilidade) 3,5 — APROVADO C/ RESSALVAS: infra acima da media
+  (estados, foco visivel, live regions, contrastes medidos 6,5-11:1, alvos
+  44px, pt-BR); 3 defeitos reais: interativo aninhado no AlertCard
+  (conteudo inaudivel p/ leitor de tela), aria-modal sem focus trap, foco
+  perdido ao filtrar. + popup MapLibre "Close popup" em ingles 32px.
+
+ACOES: migracao guardiao_0015 (vw_ufs_alertas — agregacao de UF no
+servidor); espelhos 0014/0015 no repo; derivados registrados no
+DESIGN_TOKENS §10; R7 enviada ao Lovable com as 18 correcoes consolidadas
+(7 veracidade + 4 a11y + 3 visual + 4 performance).
+
+## [2026-08-25 02:35] Fase 6 — reconciliacao documental executada
+
+README: stack real (PG17, H3 na ingestao, schema guardiao), fontes
+divididas Em uso x Planejadas, "cinco bases" -> formulacao honesta do F,
+numeros verificados com referencia ao log, API real com URL.
+EDITAL_ALIGNMENT: 4.1.4 dividido; apresentacao no estado real (painel
+existe); inovacao honesta; metricas VERIFICADAS (228/81/21 TIs/664/511/
+13.590/13.692-99,1%); beneficio como estagio (texto do F); replicabilidade
+com plano B de basemap e pendencia declarada do frontend versionado.
+DEPLOYMENT: 3-bis CONCLUIDO; validacao TI=664 com nota sobre a meta antiga.
+ARCHITECTURE: secao H3 corrigida (calculo na ingestao, sem coluna gerada);
+secao nova de basemaps com plano B auto-hospedavel.
+CLAUDE.md §8: estado real do backlog (1-3 e 6 concluidos; 4, 5, 7, 8
+abertos; 8 ELIMINATORIO).
+Conferencias: .gitignore cobre .env (parecer B, item 3); .env.example so
+placeholders (parecer B). Risco de rotacao da service key ja esta no TOPO
+do log desde a abertura, com passo a passo e dono.
+
+## [2026-08-25 02:45] Nota de metodo — skill plan-optimizer
+
+A skill indicada (/mnt/skills/user/plan-optimizer) nao existe neste
+ambiente (caminho Linux; maquina Windows; skill ausente tambem do registro
+da sessao). RISCO/DESVIO REGISTRADO: o ciclo pontuar->criticar->reescrever
+foi conduzido manualmente com a mesma estrutura: rubrica ponderada fixa,
+rodadas nomeadas R1-R7, pareceres independentes (A/B/C/D/E/F) como fonte
+das criticas, e correcoes consolidadas na R7. Tabela de notas no relatorio
+final.
+
+## [2026-08-25 03:05] R7 concluida + R8 (verificacao de estabilidade)
+
+R7 (commit b50ef5b): 18/18 correcoes aplicadas; builder confirmou com
+verificacao propria (KPIs 81/147 acompanhando filtro; inert aplicado e
+restaurado; 37 dependencias orfas removidas + src/components/ui/ excluido;
+typecheck e build OK; vw_ufs_alertas em uso; KPI TIs via Content-Range=664).
+R8 (spot-check independente desta sessao):
+  - AlertCard.tsx relido: interativo aninhado ELIMINADO (article texto puro,
+    titulo e botao, meta legivel por leitor de tela) — bloqueante E1 fechado.
+  - Preview ao vivo HTTP 200; zero ocorrencia de "tempo real" e de
+    "desmatamento" no shell; title do HTML inicial e placeholder do preview
+    do Lovable (rotas setam o title correto no cliente; og:title correto no
+    codigo) — LIMITACAO MENOR anotada para o deploy de producao.
+
+## [2026-08-25 03:10] Tabela de notas por rodada (rubrica ponderada)
+
+Dimensao (peso): R1-2 / R3 / R4 / R5 / R6(pareceres) / R7-8(pos-correcao)
+  Veracidade (3):        5.0 / 4.0 / 4.0 / 4.0 / 3.5 / 5.0
+  Acao institucional(3): 2.0 / 2.5 / 2.5 / 5.0 / 5.0 / 5.0
+  Seguranca (3):         5.0 / 5.0 / 5.0 / 5.0 / 5.0 / 5.0
+  Usabilidade 360px (2): 3.0 / 3.5 / 4.5 / 4.5 / 4.0 / 4.5
+  Acessibilidade (2):    3.0 / 3.0 / 3.5 / 4.0 / 3.5 / 4.5
+  Performance (2):       4.0 / 4.0 / 4.5 / 4.5 / 4.5 / 4.5
+  Fidelidade visual (1): 3.0 / 4.0 / 4.0 / 4.0 / 4.0 / 4.5
+  Replicabilidade (1):   2.0 / 2.5 / 3.0 / 3.0 / 3.0 / 3.5
+  PONDERADA (/5):        3.53 / 3.62 / 3.85 / 4.35 / 4.24 / 4.71
+Criterio de fechamento: R7->R8 sem mudanca de codigo alem das correcoes
+verificadas (variacao 0% entre R7 e R8; R6->R7 = +11% justificada pelas 18
+correcoes). Dimensoes de peso 3: todas em 5.0 — sprint APTA a fechar.
+Notas de R1-R5 sao reconstrucao honesta a partir das evidencias de cada
+rodada; R6 vem dos pareceres A-F; R7/R8 refletem correcoes verificadas.
+
+## [2026-08-25 03:15] RISCOS ABERTOS (consolidado final)
+
+1. ROTACAO DA SERVICE KEY (topo do log) — dono: Denis, antes da inscricao.
+2. Cadastro dados.gov.br ELIMINATORIO — dono: Denis, com dias de folga.
+3. Frontend ainda nao versionado no repositorio (replicabilidade) — dono:
+   Denis+Claude, proxima sessao (export/sync GitHub do Lovable).
+4. Title SSR do preview e placeholder; conferir no deploy de producao.
+5. .env com service key em pasta Dropbox (parecer B) — mitigado por
+   gitignore; resolve-se com a rotacao.
+6. 15 autos IBAMA com coordenadas corrompidas na fonte — inofensivo hoje
+   (IBAMA nao e plotada); filtro de bbox obrigatorio se um dia for.
+7. Deploy publico do painel — AGUARDANDO AUTORIZACAO do operador (unica
+   pergunta do relatorio final). B: aprovado; E: aprovado pos-R7.
+
+---
+
+# AJUSTES DE PRODUTO — continuação da Sprint 4 (2026-08-25)
+
+Log append-only. Mesmas regras: nenhum secret em texto, evidência por
+afirmação, pendência com dono e critério de desbloqueio.
+
+## Fase 0 — pré-requisitos
+
+| Verificação | Resultado |
+| --- | --- |
+| Auditoria da regra 2 (B1) encerrada | Sim — migração 0010 (janela 3h→24h), 109 alertas FOCO_PROXIMO_TI reais |
+| Cobertura de camadas declarada honestamente (B3) | Sim — README, EDITAL_ALIGNMENT e ESTADO_REAL reconciliados na Fase 6 |
+| `.env` fora do controle de versão | Sim — `.gitignore` linha 2 lista `.env`; conferido |
+| **ACHADO NOVO — o repositório não é um repositório git** | `git status` devolve `fatal: not a git repository`. Não existe `.git/`, não existe histórico, não existe commit. A instrução "revisado antes de qualquer commit" não tinha onde se ancorar. Registrado como risco aberto R-1 |
+
+## Fase 1 — carga da série histórica (habilitador do Bloco C, item 6)
+
+O Bloco C exige que todo número dos cards saia de agregação real. Havia só
+agosto/2026 no banco — série curta demais para qualquer card histórico
+honesto. Foram ingeridos 12 meses adicionais com o script já existente,
+satélite de referência AQUA_M-T.
+
+Resultado, por `group by date_trunc('month', data_hora)` sobre `foco_calor`:
+
+| Mês | Focos | Mês | Focos |
+| --- | --- | --- | --- |
+| 2025-08 | 18.106 | 2026-02 | 1.848 |
+| 2025-09 | 27.241 | 2026-03 | 1.960 |
+| 2025-10 | 28.294 | 2026-04 | 1.757 |
+| 2025-11 | 21.015 | 2026-05 | 3.768 |
+| 2025-12 | 10.543 | 2026-06 | 5.140 |
+| 2026-01 | 4.515 | 2026-07 | 6.201 |
+| | | 2026-08 (parcial, até o dia 24) | 13.590 |
+
+**Total: 143.978 focos em 13 meses.** A curva sazonal aparece inteira (pico de
+agosto a outubro, vale de fevereiro a abril), o que é evidência de que nenhuma
+carga mensal veio truncada.
+
+### Armadilha de veracidade encontrada e evitada
+
+O mês corrente está SEMPRE parcial — os dados vão até 2026-08-24 19:36 UTC. Um
+card comparando "agosto/2026 contra agosto/2025" usando o mês fechado de 2025
+(18.106) mostraria **queda de 25%**. Comparando a JANELA EQUIVALENTE, isto é, 1
+a 24 de agosto nos dois anos, o número real é 13.590 contra 12.414 — **alta de
+9,5%**. O sinal se inverte.
+
+A view `guardiao.vw_kpi_serie` (migração 0017) faz a comparação por janela
+equivalente e expõe `dados_ate`, para o painel poder declarar até quando há
+dado. Nenhum card pode comparar mês parcial com mês fechado.
+
+### Fogo dentro de terra indígena, mês a mês
+
+`mv_serie_focos_mensal.focos_em_ti` — interseção espacial real com os 664
+polígonos da FUNAI, sem dupla contagem:
+
+| Mês | Focos dentro de TI | Mês | Focos dentro de TI |
+| --- | --- | --- | --- |
+| 2025-08 | 9,62% | 2026-03 | 5,36% |
+| 2025-09 | 7,69% | 2026-04 | 2,90% |
+| 2025-10 | 4,20% | 2026-05 | 5,79% |
+| 2025-11 | 1,84% | 2026-06 | 9,30% |
+| 2025-12 | 1,82% | 2026-07 | **18,27%** |
+| 2026-01 | 3,01% | 2026-08 | **16,23%** |
+| 2026-02 | 7,03% | | |
+
+Em 12 meses: 8.319 focos dentro de terra indígena.
+
+## Fase 2 — BLOCO A, cadastro "Seja um Guardião"
+
+Decisão registrada ANTES da implementação, em `docs/BLOCO_A_CADASTRO.md`; texto
+de consentimento em `docs/TEXTO_LGPD_CADASTRO.md`.
+
+Migração `0016_cadastro_guardiao.sql`, 418 linhas, aplicada em 2026-08-25 11:44
+UTC e espelhada no repositório com fidelidade byte a byte a partir do próprio
+banco.
+
+Escolhas que precisam constar no log por serem contraintuitivas:
+
+1. **Captcha sem terceiro.** Em vez de Turnstile ou reCAPTCHA — que exigiriam
+   conta externa, um secret novo no Vault (bloqueando o bloco até o Denis
+   provisionar) e uma dependência que enfraquece a replicabilidade —, prova de
+   trabalho sha256 dentro do próprio Postgres. O cliente procura um nonce cujo
+   hash comece com 4 zeros hexadecimais, cerca de 65 mil tentativas. Uso único,
+   validade de 15 minutos, verificação com `pgcrypto` e `for update` contra
+   corrida.
+2. **Email duplicado devolve 201, idêntico a um cadastro novo.** Sem isso, o
+   formulário viraria um oráculo de "quem está na base de defensores".
+3. **Três trancas independentes**: policy RLS com `with check`; grant de INSERT
+   por COLUNA (anon alcança 12 das 26 colunas); e gatilho `BEFORE INSERT` que
+   reescreve no servidor todo campo de controle.
+4. **Nenhuma coluna de geometria**, por desenho — e o teste A17 verifica a
+   ausência a cada execução, para que ninguém a acrescente por descuido.
+
+### Suíte do Bloco A
+
+`scripts/testes/teste_bloco_a_cadastro.py`, executada em 2026-08-25 11:47 UTC.
+**17 de 17 passaram.** Todos os testes usam só a anon key; a service key aparece
+apenas para conferir o estado do banco depois.
+
+| Teste | O que verifica | Obtido |
+| --- | --- | --- |
+| A1 | anon lê `inscricao_alerta`? | 401 / 42501 — negado |
+| A2 | anon lê `desafio_pow`? | 401 — negado |
+| A3 | insert sem consentimento LGPD | 401 — viola a policy de RLS |
+| A4 | anon grava `status=confirmado`? | 401 / 42501 — sem grant na coluna |
+| A5 | anon grava `token_confirmacao`? | 401 / 42501 — sem grant na coluna |
+| A6 | insert sem prova de trabalho | 400 — "Desafio de verificacao ausente." |
+| A7 | código IBGE inexistente | 400 — "Municipio inexistente na malha do IBGE." |
+| A8 | cadastro legítimo | 201, 1 linha, `status=pendente`, `ip_hash` preenchido |
+| A9 | mesmo email de novo (anti-enumeração) | 201 idêntico ao A8, e o banco continua com 1 linha |
+| A10 | campo-isca preenchido | 201 e **zero** linhas gravadas |
+| A11 | replay do mesmo desafio | 1ª 201, 2ª 400 — uso único confirmado |
+| A12 | nonce que não bate a dificuldade | 400 — "Verificacao invalida." |
+| A13 | 4º cadastro da mesma conexão em 1h | 3ª passa com 201, 4ª barra com erro explícito |
+| A14 | double opt-in ponta a ponta | `ok: true` e o banco vira `confirmado` com carimbo |
+| A15 | confirmação com token inexistente | `ok: false`, mensagem genérica |
+| A16 | descadastro (LGPD, art. 18, VI) | `status=descadastrado` e `email` NULO no banco |
+| A17 | ausência de geometria na tabela | 42703 — a coluna `geom` não existe |
+
+Correção durante a suíte: o A13 nasceu errado. Contava "4ª tentativa" onde havia
+apenas 3 inserções bem-sucedidas — tentativas que não geram linha (duplicata,
+campo-isca, replay) não consomem cota, por desenho. O limite de 3 por hora
+estava correto; o teste é que errava a aritmética. Corrigido e reexecutado.
+
+Limpeza: as linhas criadas pela suíte são apagadas pelo próprio script ao fim de
+cada execução. Nenhum dado de teste permanece na base.
+
+Cron novo: `guardiao_expurgo_inscricoes`, diário às 03:17 UTC, chamando
+`guardiao.expurgar_inscricoes()` — apaga o cadastro pendente que não confirmou
+em 72 horas.
+
+## Fase 3 — BLOCO C, terceiro provedor de camada base
+
+Comparação em `docs/DESIGN_TOKENS.md` §11, com sondagem HTTP real de cada
+candidato: código de resposta, bytes transferidos e tempo total.
+
+Decisão: **OpenFreeMap Positron**, vetorial, para o modo claro.
+
+O que decidiu, na ordem de critério fixada pelo prompt (licença antes de
+estética): o EOX Sentinel-2 cloudless é visualmente muito superior — 10 metros
+de resolução contra os 250 do MODIS — mas é **CC BY-NC-SA 4.0**, não comercial e
+com ShareAlike. Isso quebraria a replicabilidade que o edital pontua, pelo mesmo
+raciocínio que já havia descartado o Mapbox. OpenFreeMap é MIT no código e ODbL
+nos dados, sem chave, sem limite de requisições e **auto-hospedável** — o que
+promove o plano B de replicabilidade registrado em `ARCHITECTURE.md` a caminho
+principal.
+
+## Fase 3-bis — referência do Felt Maps: ACHADO
+
+O arquivo HTML do Felt **não existe** em `midias/`. Busca por `felt`, sem
+diferenciar maiúsculas de minúsculas, em todo o conteúdo da pasta: zero
+ocorrência. A pasta contém `demo_modelo_layout.html`,
+`especificacao_visual_modelo_layout.md`, `modelo_layout.css` e
+`modelo_layout.mp4`.
+
+Aplicada a regra que o próprio prompt fixa para o item 5: substituição proposta e
+registrada em `docs/DESIGN_TOKENS.md` §12 — a linguagem de movimento sai do
+`modelo_layout.css` real, que já traz as durações, as curvas de easing e o padrão
+de entrada escalonada de painel que se buscava no Felt.
+
+## Nota técnica de processo
+
+Migrações grandes com aspas aninhadas quebram o heredoc do shell neste ambiente
+Windows. Adotado: aplicar pela MCP e espelhar o arquivo local baixando o texto de
+`supabase_migrations.schema_migrations` por uma função utilitária
+`guardiao.__dump_migracao(text)`, SECURITY DEFINER, com execute concedido apenas
+a service_role. **Pendência de faxina: remover essa função ao fim do sprint.**

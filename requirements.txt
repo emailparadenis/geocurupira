@@ -1,0 +1,6 @@
+requests==2.32.3
+pandas==2.2.3
+python-dotenv==1.0.1
+tenacity==9.0.0
+shapely==2.0.6
+h3==4.5.0
