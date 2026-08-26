@@ -85,8 +85,11 @@ export function AlertCard({
         className="alert-card-action"
         onClick={() => onAbrir(alerta)}
       >
-        Preparar mensagem para os órgãos
-        <small>você copia e envia</small>
+        Comunicar às autoridades
+        {/* O painel não envia nada: quem envia é a pessoa, pelo canal oficial
+         * do órgão. O subtexto impede que o clique seja lido como denúncia
+         * feita. */}
+        <small>abre o texto pronto para envio</small>
       </button>
 
     </article>

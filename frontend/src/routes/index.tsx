@@ -13,11 +13,14 @@ import {
 } from "../lib/api";
 import type { Alerta, CamadaBase } from "../lib/alertas";
 import { aplicarCamada, lerCamada } from "../lib/camada";
+import { usePainel } from "../lib/painel-context";
 import { MapView } from "../components/MapView";
 import { HeaderGlass } from "../components/HeaderGlass";
 import { AlertsPanel } from "../components/AlertsPanel";
 import { BasemapToggle } from "../components/BasemapToggle";
 import { SeriePainel } from "../components/SerieCards";
+import { TransmissaoAoVivo } from "../components/TransmissaoAoVivo";
+
 
 /*
  * Estado da lista na URL: UF, prioridade, regra (tipo) e período em dias.
@@ -60,6 +63,23 @@ function MapPage() {
   const [selecionado, setSelecionado] = useState<Alerta | null>(null);
   /* Satélite é a camada padrão do painel. */
   const [camada, setCamada] = useState<CamadaBase>("satelite");
+  const {
+    alertasAberto,
+    estatisticasAberto,
+    abrirAlertas,
+    abrirEstatisticas,
+  } = usePainel();
+
+  /* No desktop a barra lateral de alertas é permanente — não há como ocultá-la
+   * e ela não depende de nenhum clique. */
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1050px)");
+    const aplicar = () => setDesktop(mq.matches);
+    aplicar();
+    mq.addEventListener("change", aplicar);
+    return () => mq.removeEventListener("change", aplicar);
+  }, []);
 
   /* A escolha da pessoa persiste entre rotas: marcamos a raiz do documento. */
   useEffect(() => {
@@ -69,6 +89,25 @@ function MapPage() {
   useEffect(() => {
     aplicarCamada(camada);
   }, [camada]);
+
+  /* O painel de alertas só aparece quando acionado no menu lateral —
+   * clicar num marcador do mapa não o abre sozinho. */
+
+  /* Links de âncora (#alertas, #estatisticas) abrem os painéis mesmo quando
+   * eles estão ocultos por padrão na tela inicial. */
+  useEffect(() => {
+    const aplicarHash = () => {
+      const hash = window.location.hash;
+      if (hash === "#alertas") {
+        abrirAlertas();
+      } else if (hash === "#estatisticas") {
+        abrirEstatisticas();
+      }
+    };
+    aplicarHash();
+    window.addEventListener("hashchange", aplicarHash);
+    return () => window.removeEventListener("hashchange", aplicarHash);
+  }, [abrirAlertas, abrirEstatisticas]);
 
   // Filtros válidos aplicados no servidor (querystring PostgREST).
   const filtros = useMemo(() => {
@@ -124,24 +163,27 @@ function MapPage() {
       <div className="top-left-stack">
         <HeaderGlass dias={filtros.dias} />
         <BasemapToggle camada={camada} onTrocar={setCamada} />
-        <SeriePainel />
+        {estatisticasAberto && <SeriePainel visivel />}
+        <TransmissaoAoVivo />
       </div>
 
-
-      <AlertsPanel
-        alertas={alertas}
-        totalAlertas={alertasQuery.data?.total ?? null}
-        carregando={alertasQuery.isPending}
-        erro={alertasQuery.isError}
-        onTentarDeNovo={() => void alertasQuery.refetch()}
-        municipios={municipios}
-        ufsDisponiveis={ufsQuery.data ?? []}
-        dias={filtros.dias}
-        ultimoFoco={ultimoFocoQuery.data ?? null}
-        carregandoUltimoFoco={ultimoFocoQuery.isPending}
-        selecionado={selecionado}
-        onSelecionar={setSelecionado}
-      />
+      {(alertasAberto || desktop) && (
+        <AlertsPanel
+          visivel
+          alertas={alertas}
+          totalAlertas={alertasQuery.data?.total ?? null}
+          carregando={alertasQuery.isPending}
+          erro={alertasQuery.isError}
+          onTentarDeNovo={() => void alertasQuery.refetch()}
+          municipios={municipios}
+          ufsDisponiveis={ufsQuery.data ?? []}
+          dias={filtros.dias}
+          ultimoFoco={ultimoFocoQuery.data ?? null}
+          carregandoUltimoFoco={ultimoFocoQuery.isPending}
+          selecionado={selecionado}
+          onSelecionar={setSelecionado}
+        />
+      )}
     </main>
   );
 }

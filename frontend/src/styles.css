@@ -139,11 +139,12 @@
 
 /* ---------- Cabeçalho flutuante ---------- */
 
-/* Pilha do canto superior esquerdo: cabeçalho + controle de camada base. */
+/* Pilha do canto superior esquerdo: cabeçalho + controle de camada base.
+   O card do Guardião nasce colado no topo para ganhar espaço útil no mapa. */
 .top-left-stack {
   position: absolute;
   z-index: 20;
-  top: 12px;
+  top: 0;
   left: 12px;
   right: 12px;
   display: flex;
@@ -159,11 +160,26 @@
 
 .app-header {
   width: 100%;
-  border-radius: 18px;
-  padding: 14px 16px;
+  border-radius: 0 0 18px 18px;
+  padding: 8px 14px 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+}
+
+.app-header-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.app-header-top .menu-botao {
+  /* Dentro do header já temos vidro; o botão fica incrustado. */
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  flex-shrink: 0;
 }
 
 /* Controle de camada base (Mapa / Satélite) — alvo de toque ≥ 44px. */
@@ -309,10 +325,16 @@
 
 @media (min-width: 640px) {
   .app-header {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
+    padding: 10px 16px 14px;
+  }
+
+  .app-header-top {
+    justify-content: flex-start;
+  }
+
+  .app-header-title {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .app-header-status {
@@ -2391,4 +2413,518 @@ text.serie-fan-in {
     animation: none !important;
     opacity: 1;
   }
+}
+
+/* ---------- Menu lateral (hambúrguer) ---------- */
+
+.menu-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  cursor: pointer;
+  color: var(--text-primary);
+}
+
+.menu-botao-tracos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.menu-botao-tracos span {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 9999px;
+  background: currentColor;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.menu-botao:hover .menu-botao-tracos span {
+  background: var(--cyan);
+}
+
+.menu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+}
+
+.menu-scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(2, 2, 2, 0.62);
+  cursor: pointer;
+}
+
+.menu-gaveta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(320px, 88vw);
+  height: 100%;
+  padding: 20px 16px;
+  border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
+  overflow-y: auto;
+  animation: menu-entra var(--dur-ui) var(--ease-spring) both;
+}
+
+@keyframes menu-entra {
+  from {
+    transform: translateX(-16px);
+    opacity: 0;
+  }
+}
+
+.menu-gaveta nav {
+  /* A lista precisa rolar sozinha: senão os últimos itens (Alertas e
+   * Estatísticas) ficam fora da tela em celulares baixos. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.menu-gaveta-titulo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.menu-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.menu-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  justify-content: center;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+
+.menu-item:hover {
+  background: rgba(131, 211, 207, 0.1);
+  border-color: var(--glass-border);
+}
+
+.menu-item--atual {
+  border-color: rgba(131, 211, 207, 0.42);
+  background: rgba(131, 211, 207, 0.12);
+}
+
+.menu-item-rotulo {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.menu-item-desc {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.menu-separador {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.menu-separador::before,
+.menu-separador::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--glass-border);
+}
+
+
+.menu-fechar {
+  margin-top: auto;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.menu-fechar:hover {
+  color: var(--text-primary);
+}
+
+/* Dica de arraste do bottom sheet — só no celular/tablet. */
+.sheet-handle-dica {
+  display: none;
+}
+
+@media (max-width: 1049.98px) {
+  .sheet-handle {
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 0 2px;
+    touch-action: none;
+  }
+
+  .sheet-handle-dica {
+    display: block;
+    font-size: 0.6875rem;
+    color: var(--text-muted);
+  }
+}
+
+/* ---------- Otimização para celular ---------- */
+
+@media (max-width: 819.98px) {
+  .top-left-stack {
+    top: 0;
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+
+  .app-header {
+    padding: 6px 12px 10px;
+    gap: 8px;
+  }
+
+  .app-header-top {
+    gap: 8px;
+  }
+
+  .app-header-title h1 {
+    font-size: 1.0625rem;
+  }
+
+  /* No celular o texto longo e a chamada vivem no menu, não sobre o mapa. */
+  .app-header-title p,
+  .app-header-cta {
+    display: none;
+  }
+
+  .app-header-status {
+    font-size: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-gaveta {
+    animation: none;
+  }
+}
+
+/* ---------- Ajustes: gaveta sem barra de rolagem, painel deslizando da
+ * direita e cards de alerta em vidro translúcido ---------- */
+
+/* A gaveta continua rolável por teclado/toque, mas sem barra visível. */
+.menu-gaveta,
+.menu-gaveta nav {
+  scrollbar-width: none;
+}
+
+.menu-gaveta::-webkit-scrollbar,
+.menu-gaveta nav::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* Painel de alertas entra da direita para a esquerda (desktop). */
+@media (min-width: 1050px) {
+  .alerts-panel {
+    animation: panel-in 480ms var(--ease-spring) both;
+  }
+}
+
+/* Cards de alerta em vidro: translúcidos, desfoque e brilho de borda. */
+.alert-card {
+  background: rgba(12, 19, 20, 0.34);
+  backdrop-filter: blur(14px) saturate(130%);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 8px 24px -14px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.alert-card:hover {
+  background:
+    radial-gradient(140% 100% at 100% 0%, rgba(131, 211, 207, 0.12) 0%, rgba(131, 211, 207, 0) 55%),
+    rgba(32, 52, 51, 0.38);
+}
+
+.alert-card--selecionado {
+  background:
+    radial-gradient(140% 110% at 100% 0%, rgba(231, 211, 176, 0.18) 0%, rgba(231, 211, 176, 0) 58%),
+    rgba(12, 19, 20, 0.38);
+}
+
+.alert-card--selecionado:hover {
+  background:
+    radial-gradient(140% 110% at 100% 0%, rgba(231, 211, 176, 0.24) 0%, rgba(231, 211, 176, 0) 58%),
+    rgba(32, 52, 51, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alerts-panel {
+    animation: none;
+  }
+}
+
+/* ---------- Gaveta do menu otimizada no celular ---------- */
+
+/* Entrada por deslocamento lateral (substitui o esbarrão de 16px). */
+.menu-gaveta {
+  animation: menu-desliza var(--dur-ui) var(--ease-out) both;
+}
+
+@keyframes menu-desliza {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-gaveta {
+    animation: none;
+  }
+}
+
+@media (max-width: 1049.98px) {
+  .menu-gaveta {
+    /* Tela inteira, com as áreas seguras respeitadas: sem isso o primeiro
+     * item some sob o notch e o último sob a barra de gestos do iOS. */
+    width: 100dvw;
+    max-width: 100dvw;
+    height: 100dvh;
+    border-radius: 0;
+    padding: calc(20px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+      calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  }
+
+  .menu-item {
+    /* 44px é o mínimo absoluto; 56px é o confortável para o polegar. */
+    min-height: 56px;
+    padding: 12px 14px;
+  }
+
+  .menu-fechar {
+    /* Fixo no rodapé da gaveta: alcançável sem rolar a lista. */
+    position: sticky;
+    bottom: 0;
+    flex-shrink: 0;
+    min-height: 56px;
+    background: rgba(10, 16, 17, 0.92);
+    backdrop-filter: blur(12px);
+  }
+}
+
+/* ---------- Card de transmissão ao vivo (só desktop) ---------- */
+
+.tv-card {
+  display: none;
+}
+
+@media (min-width: 1050px) {
+  .tv-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 320px;
+    max-width: 100%;
+    padding: 12px;
+    border-radius: var(--radius-panel);
+  }
+}
+
+.tv-card-cabecalho {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tv-card-titulo {
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: help;
+}
+
+/* Ressalva sempre visível: um vídeo ao lado dos alertas não é evidência. */
+.tv-card-selo {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  border: 1px solid var(--glass-border);
+  background: rgba(2, 2, 2, 0.5);
+  color: var(--text-secondary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.tv-card-dica {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 40;
+  max-width: 280px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  background: rgba(2, 2, 2, 0.92);
+  backdrop-filter: blur(14px);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.tv-card-dica--visivel {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-card-dica {
+    transition: opacity var(--dur-fast) linear;
+    transform: none;
+  }
+}
+
+
+.tv-card-palco {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(2, 2, 2, 0.82);
+  border: 1px solid var(--glass-border);
+}
+
+.tv-card-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.tv-card-play {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  padding: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.tv-card-play:hover {
+  background: rgba(131, 211, 207, 0.1);
+}
+
+.tv-card-play-icone {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  border: 1px solid var(--glass-border);
+  color: var(--cyan);
+}
+
+/* Aviso dentro do próprio botão de play: a decisão é tomada ali. */
+.tv-card-play-nota {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+
+/* Botão de notificação: aria-disabled (focalizável), contraste medido em 0.75. */
+.form-card .btn-primary[aria-disabled="true"] {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+/* ---------- Rota até o local (ficha do alerta) ---------- */
+.acao-rota {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.acao-rota-link {
+  align-self: flex-start;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--glass-border);
+}
+
+.acao-rota-avisos p {
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  margin: 0 0 4px;
 }

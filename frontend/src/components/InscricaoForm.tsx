@@ -11,6 +11,7 @@ import {
 } from "../lib/inscricao";
 import { ErroApi, estadoEnvioQueryOptions } from "../lib/api";
 import { useProvaDeTrabalho } from "../lib/usePow";
+import { NotificacoesAparelho } from "./NotificacoesAparelho";
 
 const PERFIS: Array<{ valor: Perfil; rotulo: string; descricao: string }> = [
   {
@@ -425,6 +426,18 @@ export function InscricaoForm() {
           que localizasse essas pessoas seria parte do problema.
         </p>
       </fieldset>
+
+      <NotificacoesAparelho
+        resumoAbrangencia={
+          abrangencia === "municipios"
+            ? municipios.length > 0
+              ? `os municípios escolhidos (${municipios.map((m) => m.nome).join(", ")})`
+              : "os municípios que você escolher acima"
+            : uf
+              ? `o estado de ${uf}`
+              : "o estado que você escolher acima"
+        }
+      />
 
       <section className="glass form-card form-lgpd">
         <h2>Como tratamos seus dados</h2>

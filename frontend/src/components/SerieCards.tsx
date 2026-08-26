@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+
 
 import {
   kpiSerieQueryOptions,
@@ -213,11 +214,24 @@ function GraficoSerie({ pontos }: { pontos: PontoSerie[] }) {
  * O <summary> se comporta como botão: rótulo curto, seta que gira e o
  * estado dito por extenso para leitor de tela. */
 
-export function SeriePainel() {
-  const [aberto, setAberto] = useState(false);
+export function SeriePainel({ visivel }: { visivel: boolean }) {
+  const [aberto, setAberto] = useState(true);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+
+  /* Reabre o card quando o menu o torna visível novamente. */
+  useEffect(() => {
+    if (visivel) {
+      setAberto(true);
+      if (detailsRef.current) {
+        detailsRef.current.open = true;
+      }
+    }
+  }, [visivel]);
 
   return (
     <details
+      id="estatisticas"
+      ref={detailsRef}
       className="glass serie-painel"
       open={aberto}
       onToggle={(e) => setAberto((e.currentTarget as HTMLDetailsElement).open)}
@@ -250,6 +264,7 @@ export function SeriePainel() {
     </details>
   );
 }
+
 
 /* ---------- Faixa de cards de série histórica ---------- */
 

@@ -7,6 +7,7 @@ import {
   ultimoFocoQueryOptions,
 } from "../lib/api";
 import { carimboUTC } from "../lib/alertas";
+import { MenuLateral } from "./MenuLateral";
 
 /*
  * Os KPIs de severidade acompanham o MESMO filtro de período da lista
@@ -58,13 +59,21 @@ export function HeaderGlass({ dias }: { dias: number }) {
 
   return (
     <header className="glass app-header">
-      <div className="app-header-title">
-        <h1>Guardião da Floresta</h1>
-        <p>
-          Fogo dentro e perto das terras indígenas, e fogo que se repete no
-          mesmo lugar. Brasil inteiro, com dados públicos do INPE, da FUNAI e
-          do IBGE.
-        </p>
+      <div className="app-header-top">
+        <MenuLateral />
+        <div className="app-header-title">
+          <h1>Guardião da Floresta</h1>
+          <p>
+            Fogo dentro e perto das terras indígenas, e fogo que se repete no
+            mesmo lugar. Brasil inteiro, com dados públicos do INPE, da FUNAI e
+            do IBGE.
+          </p>
+        </div>
+
+        {/* Ação secundária: contorno ciano, nunca compete com o mapa. */}
+        <Link to="/seja-guardiao" className="btn-secundario app-header-cta">
+          Seja um Guardião
+        </Link>
       </div>
 
       <dl
@@ -98,7 +107,6 @@ export function HeaderGlass({ dias }: { dias: number }) {
         ))}
       </dl>
 
-
       {/* Carimbo de hora real, lido da base — nunca adjetivo de estado. */}
       <p className="app-header-status">
         <span
@@ -115,11 +123,6 @@ export function HeaderGlass({ dias }: { dias: number }) {
               ? "Consultando a data da última detecção…"
               : "Data da última detecção indisponível"}
       </p>
-
-      {/* Ação secundária: contorno ciano, nunca compete com o mapa. */}
-      <Link to="/seja-guardiao" className="btn-secundario app-header-cta">
-        Seja um Guardião
-      </Link>
     </header>
   );
 }

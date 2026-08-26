@@ -113,6 +113,107 @@ function fonteDe(_camada: CamadaBase): string[] {
   return ["Open Sans Regular"];
 }
 
+/*
+ * Marcadores por severidade: FORMA + COR + TAMANHO (§3 dos DESIGN_TOKENS).
+ * Depender só de cor e tamanho reprova na regra anti-daltonismo, e sobre a
+ * camada de satélite — padrão do painel — círculos de 7 px somem no ruído.
+ * As formas repetem os ícones dos cards: ▲ crítica, ● alta, ◆ média, ■ baixa.
+ */
+const FORMAS = {
+  CRITICA: { forma: "triangulo", tamanho: 18, cor: PALETA.escuro.CRITICA },
+  ALTA: { forma: "circulo", tamanho: 16, cor: PALETA.escuro.ALTA },
+  MEDIA: { forma: "losango", tamanho: 14, cor: PALETA.escuro.MEDIA },
+  BAIXA: { forma: "quadrado", tamanho: 12, cor: PALETA.escuro.BAIXA },
+} as const;
+
+type ChaveForma = keyof typeof FORMAS;
+
+const ICONE_PREFIXO = "alerta-forma-";
+
+function desenharForma(
+  ctx: CanvasRenderingContext2D,
+  forma: string,
+  c: number,
+  r: number,
+): void {
+  ctx.beginPath();
+  if (forma === "circulo") {
+    ctx.arc(c, c, r, 0, Math.PI * 2);
+  } else if (forma === "triangulo") {
+    // Triângulo equilátero apontando para cima, centrado no pixel do foco.
+    const h = r * 1.72;
+    ctx.moveTo(c, c - h / 2);
+    ctx.lineTo(c + r, c + h / 2);
+    ctx.lineTo(c - r, c + h / 2);
+  } else if (forma === "losango") {
+    ctx.moveTo(c, c - r);
+    ctx.lineTo(c + r, c);
+    ctx.lineTo(c, c + r);
+    ctx.lineTo(c - r, c);
+  } else {
+    const l = r * 0.86;
+    ctx.rect(c - l, c - l, l * 2, l * 2);
+  }
+  ctx.closePath();
+}
+
+/*
+ * Gera cada forma em canvas e registra com addImage (sdf: false — a cor da
+ * severidade já vai desenhada). Halo duplo: traço escuro externo e traço claro
+ * interno, mesmo princípio do halo de 3,5 px sob o contorno das TIs, para a
+ * forma sobreviver a fundos claros e escuros do mosaico de satélite.
+ */
+function registrarIcones(map: MaplibreMap): void {
+  const ratio = 2;
+  for (const [chave, def] of Object.entries(FORMAS) as [
+    ChaveForma,
+    (typeof FORMAS)[ChaveForma],
+  ][]) {
+    const id = `${ICONE_PREFIXO}${chave}`;
+    if (map.hasImage(id)) continue;
+    const lado = (def.tamanho + 8) * ratio;
+    const canvas = document.createElement("canvas");
+    canvas.width = lado;
+    canvas.height = lado;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) continue;
+    const c = lado / 2;
+    const r = (def.tamanho / 2) * ratio;
+
+    ctx.lineJoin = "round";
+    desenharForma(ctx, def.forma, c, r);
+    ctx.strokeStyle = "rgba(2, 2, 2, 0.82)";
+    ctx.lineWidth = 5 * ratio;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(247, 244, 238, 0.92)";
+    ctx.lineWidth = 2.4 * ratio;
+    ctx.stroke();
+    ctx.fillStyle = def.cor;
+    ctx.fill();
+
+    const dados = ctx.getImageData(0, 0, lado, lado);
+    map.addImage(
+      id,
+      { width: lado, height: lado, data: new Uint8Array(dados.data.buffer) },
+      { pixelRatio: ratio },
+    );
+  }
+}
+
+/* Expressão de ícone por severidade, com BAIXA como padrão. */
+const EXPR_ICONE: unknown[] = [
+  "match",
+  ["get", "prioridade"],
+  "CRITICA",
+  `${ICONE_PREFIXO}CRITICA`,
+  "ALTA",
+  `${ICONE_PREFIXO}ALTA`,
+  "MEDIA",
+  `${ICONE_PREFIXO}MEDIA`,
+  `${ICONE_PREFIXO}BAIXA`,
+];
+
+
 
 function reduzMovimento(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -299,39 +400,24 @@ function montar(
     },
     paint: { "text-color": cor.clusterTexto },
   });
-  /* Severidade por COR + TAMANHO: CRÍTICA 10 · ALTA 8,5 · MÉDIA 7 · BAIXA 5,5. */
+  /*
+   * Severidade por FORMA + COR + TAMANHO: ▲ crítica 18 · ● alta 16 ·
+   * ◆ média 14 · ■ baixa 12, cada forma com halo escuro e traço claro.
+   * icon-allow-overlap: sem isso o MapLibre esconde marcadores em aglomeração.
+   */
+  registrarIcones(map);
   map.addLayer({
     id: "alertas-pontos",
-    type: "circle",
+    type: "symbol",
     source: "alertas",
     filter: ["!", ["has", "point_count"]],
-    paint: {
-      "circle-color": [
-        "match",
-        ["get", "prioridade"],
-        "CRITICA",
-        cor.CRITICA,
-        "ALTA",
-        cor.ALTA,
-        "MEDIA",
-        cor.MEDIA,
-        cor.BAIXA,
-      ],
-      "circle-radius": [
-        "match",
-        ["get", "prioridade"],
-        "CRITICA",
-        10,
-        "ALTA",
-        8.5,
-        "MEDIA",
-        7,
-        5.5,
-      ],
-      "circle-stroke-width": 2,
-      "circle-stroke-color": cor.contorno,
+    layout: {
+      "icon-image": EXPR_ICONE as never,
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
     },
   });
+
   map.addLayer({
     id: "alerta-selecionado",
     type: "circle",
@@ -339,17 +425,19 @@ function montar(
     filter: ["==", ["get", "id"], dados.selecionadoId],
     paint: {
       "circle-color": "rgba(0, 0, 0, 0)",
+      /* Anel maior que a nova forma, para circundá-la sem cobri-la. */
       "circle-radius": [
         "match",
         ["get", "prioridade"],
         "CRITICA",
-        13.5,
+        17,
         "ALTA",
-        12,
+        15.5,
         "MEDIA",
-        10.5,
-        9,
+        14,
+        12.5,
       ],
+
       "circle-stroke-width": 3,
       "circle-stroke-color": cor.selecionado,
     },
@@ -626,7 +714,7 @@ export function MapView({
         ref={containerRef}
         className="map-shell"
         role="region"
-        aria-label={`Mapa do Brasil com alertas e terras indígenas. ${alertas.length} alertas visíveis. A mesma informação está disponível na lista de alertas.`}
+        aria-label={`Mapa do Brasil com alertas e terras indígenas. ${alertas.length} alertas visíveis. Cada alerta é marcado por forma e cor: triângulo vinho para prioridade crítica, círculo dourado para alta, losango ciano para média e quadrado verde para baixa. A mesma informação está disponível na lista de alertas.`}
       />
 
 

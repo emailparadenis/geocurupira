@@ -9,6 +9,7 @@ import { AlertDetail } from "./AlertDetail";
 
 
 interface AlertsPanelProps {
+  visivel: boolean;
   alertas: Alerta[];
   /* Total real que atende aos filtros (Content-Range); null = desconhecido. */
   totalAlertas: number | null;
@@ -49,6 +50,7 @@ function Freshness({
 }
 
 export function AlertsPanel({
+  visivel,
   alertas,
   totalAlertas,
   carregando,
@@ -65,7 +67,9 @@ export function AlertsPanel({
   const [expanded, setExpanded] = useState(false);
   const [compacto, setCompacto] = useState(false);
   const painelRef = useRef<HTMLElement>(null);
+  const arrasteRef = useRef<number | null>(null);
   const ordenados = useMemo(() => ordenarAlertas(alertas), [alertas]);
+
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 1049.98px)");
@@ -120,24 +124,53 @@ export function AlertsPanel({
   return (
     <>
       <aside
+        id="alertas"
         ref={painelRef}
         className={`glass alerts-panel${expanded ? " alerts-panel--expanded" : ""}`}
         aria-label="Painel de alertas"
       >
+
         <button
           type="button"
           className="sheet-handle"
           aria-expanded={expanded}
           aria-controls="alerts-panel-body"
           onClick={() => setExpanded((value) => !value)}
+          onPointerDown={(evento) => {
+            if (evento.pointerType === "mouse") return;
+            arrasteRef.current = evento.clientY;
+          }}
+          onPointerMove={(evento) => {
+            const inicio = arrasteRef.current;
+            if (inicio == null) return;
+            const delta = evento.clientY - inicio;
+            /* Arraste para cima abre, para baixo recolhe (limiar 32px). */
+            if (delta < -32) {
+              setExpanded(true);
+              arrasteRef.current = null;
+            } else if (delta > 32) {
+              setExpanded(false);
+              arrasteRef.current = null;
+            }
+          }}
+          onPointerUp={() => {
+            arrasteRef.current = null;
+          }}
+          onPointerCancel={() => {
+            arrasteRef.current = null;
+          }}
         >
           <span className="sheet-handle-bar" aria-hidden="true" />
+          <span className="sheet-handle-dica" aria-hidden="true">
+            {expanded ? "Arraste para recolher" : "Arraste para ver mais"}
+          </span>
           <span className="sr-only">
             {expanded
               ? "Recolher painel de alertas"
               : "Expandir painel de alertas"}
           </span>
         </button>
+
 
         <div className="alerts-panel-head">
           <h2>Alertas</h2>

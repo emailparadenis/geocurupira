@@ -11,6 +11,8 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { aplicarCamada, lerCamada } from "../lib/camada";
+import { PainelProvider } from "../lib/painel-context";
 
 function NotFoundComponent() {
   return (
@@ -124,10 +126,17 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  /* Modo Claro escolhido no mapa vale em todas as rotas (leitura sob sol). */
+  useEffect(() => {
+    aplicarCamada(lerCamada());
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <PainelProvider>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+      </PainelProvider>
     </QueryClientProvider>
   );
 }

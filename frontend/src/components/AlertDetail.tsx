@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { Alerta } from "../lib/alertas";
@@ -312,6 +312,7 @@ export function AlertDetail({ alerta, municipioNome, onClose }: AlertDetailProps
   const fecharRef = useRef<HTMLButtonElement>(null);
   const raizRef = useRef<HTMLDivElement>(null);
   const [copiado, setCopiado] = useState<string | null>(null);
+  const avisosRotaId = useId();
 
   useEffect(() => {
     fecharRef.current?.focus();
@@ -426,6 +427,39 @@ export function AlertDetail({ alerta, municipioNome, onClose }: AlertDetailProps
 
           <section className="detail-section">
             <h3>Ação institucional</h3>
+
+            {/*
+              Rota até o local: o formato dir/?api=1&destination= deixa o
+              próprio Google Maps usar a posição do aparelho como origem — este
+              painel não pede permissão de geolocalização nem vê a posição.
+            */}
+            {alerta.geom ? (
+              <div className="acao-rota">
+                <a
+                  className="acao-link acao-rota-link"
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${alerta.geom.coordinates[1]},${alerta.geom.coordinates[0]}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-describedby={avisosRotaId}
+                >
+                  Como chegar até o local
+                  <span className="sr-only"> (abre site externo)</span>
+                </a>
+                <div className="acao-rota-avisos" id={avisosRotaId}>
+                  <p>
+                    {alerta.tipo === "FOCO_PROXIMO_TI"
+                      ? "A rota leva ao centro do pixel do satélite, com cerca de 1 km de imprecisão — não é o endereço do fogo."
+                      : "A rota leva ao centro da célula H3 do agrupamento (cerca de 0,74 km²) — não é o endereço do fogo."}
+                  </p>
+                  <p>
+                    O foco pode já ter se apagado ou mudado de lugar desde a
+                    detecção. Não se aproxime de fogo ativo sem equipamento e
+                    treinamento.
+                  </p>
+                </div>
+              </div>
+            ) : null}
+
 
             {/*
               Botão principal desabilitado: aria-disabled (não `disabled`)
