@@ -5,14 +5,18 @@ on:
     - cron: '15 */3 * * *'   # a cada 3 horas, 15 min após a hora cheia
   workflow_dispatch:
     inputs:
+      dia:
+        description: "Dia YYYYMMDD, 'hoje' ou 'ontem' (default: hoje)"
+        required: false
+        default: 'hoje'
       mes:
-        description: 'Mês YYYYMM (default: atual)'
+        description: 'Mês YYYYMM — recarga histórica; ignora o dia'
         required: false
-        default: 'atual'
+        default: ''
       incremento:
-        description: 'Janela de recorte (ex: 24h, 6h)'
+        description: 'Janela de recorte (ex: 24h, 6h). Vazio = arquivo inteiro'
         required: false
-        default: '6h'
+        default: ''
 
 jobs:
   ingest:
@@ -37,7 +41,22 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           LOG_LEVEL: INFO
           BATCH_SIZE: '500'
+          DIA_INPUT: ${{ github.event.inputs.dia }}
+          MES_INPUT: ${{ github.event.inputs.mes }}
+          INC_INPUT: ${{ github.event.inputs.incremento }}
+        # O arquivo MENSAL fica cerca de um dia atrás do presente, então a
+        # rotina de 3 em 3 horas lê o DIÁRIO: é dele que sai o foco dentro da
+        # janela de 24h da regra FOCO_PROXIMO_TI. Sem --incremento de propósito,
+        # porque o upsert é idempotente pela chave (satelite, data_hora,
+        # h3_res8) e reler o dia inteiro fecha lacuna deixada por execução que
+        # falhou. As entradas passam por env, nunca interpoladas no shell.
         run: |
-          python scripts/ingest_inpe.py \
-            --mes "${{ github.event.inputs.mes || 'atual' }}" \
-            --incremento "${{ github.event.inputs.incremento || '6h' }}"
+          if [ -n "$MES_INPUT" ]; then
+            ALVO="--mes $MES_INPUT"
+          else
+            ALVO="--dia ${DIA_INPUT:-hoje}"
+          fi
+          if [ -n "$INC_INPUT" ]; then
+            ALVO="$ALVO --incremento $INC_INPUT"
+          fi
+          python scripts/ingest_inpe.py $ALVO

@@ -1,10 +1,18 @@
 """Ingestão de focos de calor do INPE.
 
-Baixa o CSV mensal do satélite de referência para o Brasil e faz upsert em
+Baixa o CSV do satélite de referência para o Brasil e faz upsert em
 foco_calor. A deduplicação natural acontece via constraint uk (satelite,
 data_hora, h3_res8) definida no schema.
 
+O arquivo MENSAL fica cerca de um dia atrás do presente (medido em 26/08/2026
+23h10 UTC: registro mais recente de 25/08 20h12). Como a regra FOCO_PROXIMO_TI
+olha uma janela de 24h sobre data_hora, carga feita só pelo mensal entra velha
+demais para a própria janela e não gera alerta de proximidade. Para o dado do
+dia corrente existe o arquivo DIÁRIO, que é o que --dia baixa.
+
 Uso:
+  python scripts/ingest_inpe.py --dia hoje
+  python scripts/ingest_inpe.py --dia 20260826
   python scripts/ingest_inpe.py --mes atual
   python scripts/ingest_inpe.py --mes 202608
   python scripts/ingest_inpe.py --ano 2026 --incremento 24h
@@ -45,10 +53,18 @@ INPE_BASE = (
 )
 
 
+class ArquivoAindaNaoPublicado(Exception):
+    """O arquivo diário do dia corrente ainda não existe no dataserver."""
+
+
 @retry(stop=stop_after_attempt(4), wait=wait_exponential(multiplier=2, min=2, max=30))
 def baixar_csv(url: str) -> pd.DataFrame:
     log.info("Baixando %s", url)
     resp = requests.get(url, timeout=180)
+    # 404 no diário é estado normal logo depois da virada do dia UTC, não falha:
+    # sobe como exceção própria para não gastar as quatro tentativas do retry.
+    if resp.status_code == 404 and "/diario/" in url:
+        raise ArquivoAindaNaoPublicado(url)
     resp.raise_for_status()
 
     conteudo = resp.content
@@ -145,16 +161,19 @@ def normalizar(df: pd.DataFrame, filtro_desde: datetime | None, satelites: list[
     return linhas
 
 
-def montar_url(mes: str | None, ano: str | None) -> str:
+def montar_url(dia: str | None, mes: str | None, ano: str | None) -> str:
+    if dia:
+        return f"{INPE_BASE}/diario/Brasil/focos_diario_br_{dia}.csv"
     if mes:
         return f"{INPE_BASE}/mensal/Brasil/focos_mensal_br_{mes}.csv"
     if ano:
         return f"{INPE_BASE}/anual/Brasil/focos_br_ref_{ano}.zip"
-    raise ValueError("Informe --mes ou --ano")
+    raise ValueError("Informe --dia, --mes ou --ano")
 
 
 def main() -> int:
     p = argparse.ArgumentParser(description="Ingestão de focos de calor do INPE")
+    p.add_argument("--dia", help="YYYYMMDD, 'hoje' ou 'ontem' (arquivo diário)")
     p.add_argument("--mes", help="YYYYMM ou 'atual'")
     p.add_argument("--ano", help="YYYY")
     p.add_argument(
@@ -170,12 +189,24 @@ def main() -> int:
     )
     args = p.parse_args()
 
+    agora = datetime.now(timezone.utc)
+
+    dia = args.dia
+    if dia == "hoje":
+        dia = agora.strftime("%Y%m%d")
+    elif dia == "ontem":
+        dia = (agora - timedelta(days=1)).strftime("%Y%m%d")
+
     mes = args.mes
     if mes == "atual":
-        mes = datetime.now(timezone.utc).strftime("%Y%m")
+        mes = agora.strftime("%Y%m")
 
-    url = montar_url(mes, args.ano)
-    df = baixar_csv(url)
+    url = montar_url(dia, mes, args.ano)
+    try:
+        df = baixar_csv(url)
+    except ArquivoAindaNaoPublicado:
+        log.warning("Arquivo diário ainda não publicado: %s. Nada a fazer.", url)
+        return 0
     log.info("CSV carregado: %s linhas", len(df))
 
     filtro_desde: datetime | None = None
