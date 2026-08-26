@@ -96,7 +96,7 @@ em vez de um projeto próprio a US$ 10/mês. O schema está exposto na API REST,
 `Content-Profile: guardiao` na escrita). Nada é herdado do `public`: grants e
 policies são todos explícitos.
 
-**23 migrações** (`guardiao_0001..0023`) aplicadas via MCP. Os arquivos em
+**27 migrações** (`guardiao_0001..0027`) aplicadas via MCP. Os arquivos em
 `supabase/migrations/` espelham o banco byte a byte — o espelhamento é feito
 baixando o texto de `supabase_migrations.schema_migrations`, não redigitando.
 
@@ -345,7 +345,7 @@ do `detalhe_erro`, migração 0023).
 | 8 | Cadastro no **dados.gov.br** | Denis (manual) | **ELIMINATÓRIO** — sem isto a inscrição não é admitida |
 | — | **Repositório público + push** | Denis (manual) | Fecha replicabilidade; o código já está pronto e compila |
 | 7 | **Email** (Resend/SMTP) | Denis (chave do provedor) | Sem ele o cadastro grava e não entrega nada. A trava de PII (item 13) já está pronta |
-| 14 | **Push**: tabela de assinaturas + disparador | Código | A chave VAPID já existe no `.env` (gerada em 26/08). Falta o `VAPID_SUBJECT`, que é o mesmo contato pendente do bloco LGPD. A interface já está pronta e honesta: declara que nada é enviado enquanto o disparo não existir |
+| 14 | **Push**: falta só o envio HTTP | Código + `VAPID_SUBJECT` | Chave VAPID gerada em 26/08. Tabela `inscricao_push`, RLS, gatilho e a função `destinatarios_push_do_alerta()` prontos e testados (migrações 0024–0027). **Falta o envio HTTP**, que depende do `VAPID_SUBJECT` — o mesmo contato pendente do bloco LGPD — e de uma assinatura real de navegador para verificar de ponta a ponta |
 | 10 | Rotacionar a `SUPABASE_SERVICE_ROLE_KEY` | Denis (painel Supabase) | A chave passou pela área de transferência |
 | 4 | DETER/PRODES | Código | Regra `DESMAT_EM_TI` existe e está dormente |
 | 5 | ICMBio (UCs) | Código | Regra `FOCO_EM_UC_INTEGRAL` existe e está dormente |
