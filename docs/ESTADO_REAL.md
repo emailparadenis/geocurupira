@@ -1,9 +1,10 @@
-# Estado real do sistema — 2026-08-25 (12h UTC)
+# Estado real do sistema — 2026-08-26 (23h30 UTC)
 
 Levantado por consulta direta ao banco (queries em `docs/SPRINT4_LOG.md`).
-Substitui integralmente a versão de 2026-08-25 00h, que a carga da série
-histórica e a ingestão do IBAMA tornaram obsoleta em cinco linhas — apontado
-pelo parecer do agente A (achado ALTA-4).
+Substitui a versão de 2026-08-25 12h, que as duas ingestões da noite de 26/08
+tornaram obsoleta em focos e alertas. As seções de reverificação anteriores
+ficam como histórico, e o que mudou nesta rodada está em
+**Reverificação — 2026-08-26** ao final.
 
 Este documento existe para uma finalidade só: **conferir o que a documentação
 afirma contra o que o banco mostra**. Um doc de auditoria desatualizado é pior
@@ -13,13 +14,14 @@ do que doc nenhum, porque é citado como evidência.
 
 | Tabela | Linhas | Faixa temporal |
 | --- | --- | --- |
-| `foco_calor` | **143.978** | 2025-08-01 → 2026-08-24 19:36 UTC (13 meses) |
+| `foco_calor` | **146.060** | 2025-08-01 → 2026-08-26 19:15 UTC (13 meses) |
 | `area_protegida` | **664** (todas TI) | Regularizada 494, Declarada 73, Delimitada 45, Encaminhada RI 28, Homologada 17, Em Estudo 7 |
 | `municipio_ibge` | **5.570** | malha IBGE 2022 |
-| `alerta_gerado` | **246** | FOCO_PROXIMO_TI 109 (81 CRÍTICA + 28 ALTA) · REINCIDENCIA_H3 137 (ALTA) |
+| `alerta_gerado` | **510** | FOCO_PROXIMO_TI 358 (269 CRÍTICA + 89 ALTA) · REINCIDENCIA_H3 152 (ALTA) |
 | `auto_infracao_ibama` | **13.692** | data_auto 2025-08-25 → 2026-08-22; 13.572 com geometria, 120 sem |
 | `alerta_desmatamento` | **0** | DETER/PRODES não ingerido |
 | `inscricao_alerta` | **0** | tabela nova (0016/0018); em produção, sem linha real ainda |
+| `inscricao_push` | **0** | tabela nova (0024–0027); nada escreve nela ainda, porque o painel não assina |
 | `tentativa_cadastro` | **0** | livro-caixa do rate-limit (0018) |
 | `comunidade` / `notificacao` | 0 / 0 | — |
 
@@ -30,12 +32,12 @@ Este é o achado que mais muda a comunicação do projeto (parecer A, ALTA-2). C
 
 | Bioma | Focos | % |
 | --- | --- | --- |
-| Cerrado | 57.100 | **39,7%** |
-| Amazônia | 49.219 | 34,2% |
-| Caatinga | 23.967 | 16,6% |
-| Mata Atlântica | 12.337 | 8,6% |
-| Pantanal | 900 | 0,6% |
-| Pampa | 455 | 0,3% |
+| Cerrado | 58.079 | **39,8%** |
+| Amazônia | 49.928 | 34,2% |
+| Caatinga | 24.150 | 16,5% |
+| Mata Atlântica | 12.536 | 8,6% |
+| Pantanal | 905 | 0,6% |
+| Pampa | 462 | 0,3% |
 
 As 664 terras indígenas são a camada **nacional** `tis_poligonais` da FUNAI, não
 um recorte amazônico. Consequência prática, já aplicada no painel: nenhum rótulo
@@ -67,20 +69,21 @@ número não deve ser publicado com esse nome.
 
 | Regra | Código | Dados | Estado |
 | --- | --- | --- | --- |
-| FOCO_PROXIMO_TI | pronto | focos + TIs | **ATIVA** — 109 alertas, 81 com fogo dentro da TI, em 21 TIs distintas |
-| REINCIDENCIA_H3 | pronto | focos | **ATIVA** — 137 alertas |
+| FOCO_PROXIMO_TI | pronto | focos + TIs | **ATIVA** — 358 alertas, 269 com fogo dentro da TI, em 50 TIs distintas |
+| REINCIDENCIA_H3 | pronto | focos | **ATIVA** — 152 alertas |
 | FOCO_EM_UC_INTEGRAL | pronto | **0 UCs carregadas** | DORMENTE por ausência de dado |
 | DESMAT_EM_TI | pronto | **0 alertas DETER** | DORMENTE por ausência de dado |
 | (nenhuma regra usa autos do IBAMA) | inexistente | 13.692 carregados | Camada de apoio, sem regra própria |
 
 ## Armadilha de janela que o painel precisa respeitar
 
-Os 246 alertas **não** foram gerados sobre os 13 meses de série. A regra
+Os 510 alertas **não** foram gerados sobre os 13 meses de série. A regra
 FOCO_PROXIMO_TI opera em janela de 24 horas (migração 0010) e a
 REINCIDENCIA_H3 em 30 dias; a série retroativa nunca foi processada pelo motor,
-por desenho. Justapor "246 alertas" e "143.978 focos em 13 meses" sem dizer a
+por desenho. Justapor "510 alertas" e "146.060 focos em 13 meses" sem dizer a
 janela de cada um leva o leitor a concluir que o motor varreu a série inteira.
-Não varreu (parecer A, ALTA-3).
+Não varreu (parecer A, ALTA-3). O foco mais antigo referenciado por um alerta é
+de 2026-08-24 19h32 UTC — dois dias de cobertura, não treze meses.
 
 Pelo mesmo motivo, `vw_kpi_serie` compara o mês corrente com a **janela
 equivalente** do ano anterior (dia 1 até o mesmo dia), nunca com o mês fechado —
@@ -162,3 +165,71 @@ Não haver lockfile torna o teste mais duro, não mais frouxo: a resolução
 partiu apenas das faixas declaradas no `package.json`, que é a situação de
 quem clona o repositório hoje. `package-lock.json` e `.wrangler/` foram para o
 `.gitignore` — são gerados, e o projeto de origem não os tem.
+
+## Reverificação — 2026-08-26, 23h30 UTC
+
+A rodada da noite mexeu no banco, e por isso as contagens do topo deste
+documento foram reescritas em vez de reconfirmadas. O que mudou, e por quê.
+
+| Item | Em 25/08 | Em 26/08 |
+| --- | --- | --- |
+| `foco_calor` | 143.978 | **146.060** (+2.082) |
+| Último foco carregado | 2026-08-24 19:36 UTC | **2026-08-26 19:15 UTC** |
+| `alerta_gerado` | 246 (109 + 137, 81 críticos) | **510 (358 + 152, 269 críticos)** |
+| TIs distintas com alerta | 21 | **50** |
+| `area_protegida` / `municipio_ibge` / `auto_infracao_ibama` | 664 / 5.570 / 13.692 | **iguais** |
+| `alerta_desmatamento` | 0 | **0** |
+| `inscricao_alerta` / `inscricao_push` / `notificacao` | 0 / — / 0 | **0 / 0 / 0** |
+| Falhas de cron em 48 h | 0 | **0** |
+| `envio_email_ativo` / `envio_push_ativo` | false / — | **false / false** |
+
+### O achado que explica o salto de alertas
+
+A ingestão estava parada desde 25/08 — o `ingest_inpe.yml` só roda no GitHub, e
+o repositório não tem remoto. A primeira carga manual usou o arquivo **mensal** e
+produziu **zero** alerta de proximidade, apesar de trazer 931 focos inéditos. A
+causa não é o motor: o arquivo mensal do INPE fica cerca de um dia atrás do
+presente, e a `FOCO_PROXIMO_TI` só olha 24 horas. O dado entrou velho demais
+para a própria janela.
+
+Medição, em 26/08 23h10 UTC: registro mais recente do mensal, 25/08 20h12 —
+27 horas atrás. Só a `REINCIDENCIA_H3`, que olha 30 dias, teve o que fazer
+(5 alertas).
+
+A segunda carga usou o arquivo **diário** (`--dia hoje`, implementado nesta
+sessão): 1.151 focos do AQUA_M-T, o mais recente de 26/08 19h15 — quatro horas
+antes da consulta. Aí sim a janela de 24 h ficou povoada, e a mesma
+`executar_todas_regras()` devolveu **249 alertas de proximidade e 10 de
+reincidência**.
+
+Os alertas conferem geograficamente com o pico da estação seca: Parque do
+Araguaia e Inawebohona na Ilha do Bananal (TO), Pimentel Barbosa e Areões (MT),
+Kayapó e Apyterewa (PA).
+
+### Um bug que o achado revelou, e que o push do repositório não teria resolvido
+
+O workflow agendado rodava `--mes atual --incremento 6h`. Como nenhum registro
+do arquivo mensal é mais novo que 6 horas, **toda execução de 3 em 3 horas teria
+ingerido zero linhas**, registrando "Nada a inserir" e saindo com código 0 — uma
+automação verde que não automatiza nada. Corrigido na mesma sessão: a rotina
+passa a ler o diário, sem `--incremento`, e as entradas do `workflow_dispatch`
+trafegam por variáveis de ambiente em vez de serem interpoladas no shell.
+
+### Verificações que continuaram passando
+
+| Suíte | Resultado |
+| --- | --- |
+| `teste_links_fontes.py` | **24/24**, três redirecionamentos cosméticos (FUNAI GeoServer, MPF Serviços, Fala.BR) |
+| `teste_payload_api.py` | **255,0 KB** de 700 KB — o salto para 510 alertas não pesou, porque a lista é limitada a 100 linhas |
+| `npm run build` no espelho ressincronizado | **código de saída 0** |
+
+### Espelho `frontend/` ressincronizado com `c8b688f7`
+
+Onze commits de defasagem, catorze arquivos: dez editados e quatro novos
+(`MenuLateral.tsx`, `NotificacoesAparelho.tsx`, `TransmissaoAoVivo.tsx`,
+`lib/painel-context.tsx`). Aplicados por script a partir do diff acumulado, o
+que torna a cópia byte-exata por construção. Três arquivos não aceitaram os
+hunks — `HeaderGlass.tsx`, `__root.tsx` e `index.tsx` já divergiam da base
+`2809c334`, sinal de que a sincronização anterior não tinha sido byte-exata — e
+foram baixados inteiros. Conferido depois: nenhum NBSP real no espelho, o
+escape literal `\u00a0` do `InscricaoForm.tsx` preservado, só LF, sem CRLF.

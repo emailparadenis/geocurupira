@@ -24,7 +24,7 @@ assinatura de alerta por email. O que ele **não** faz, e este projeto faz:
    a até 5 km é ALTA. O portal entrega ponto no mapa, não juízo de gravidade.
 2. **Detecta reincidência** — 3 ou mais focos na mesma célula H3 de 0,74 km² em
    30 dias viram alerta próprio. Nenhum painel federal produz essa leitura, e
-   ela é 137 dos 246 alertas de hoje.
+   ela é 152 dos 510 alertas de hoje.
 3. **Prepara a peça de encaminhamento** — texto pronto, com identificador do
    alerta, datum das coordenadas, critério da regra e ressalva de que foco de
    calor não prova autoria, endereçado ao canal oficial de cada órgão.
@@ -82,10 +82,11 @@ Todas as URLs abaixo foram verificadas por busca em agosto de 2026. Se alguma re
 
 ## 4. Estado atual do repositório
 
-Atualizado em **2026-08-25, 17h30 UTC**. Retrato conferido contra o banco em
-`docs/ESTADO_REAL.md`; trilha de auditoria da Sprint 4 em `docs/SPRINT4_LOG.md`
-e da sessão da tarde em **`docs/SESSAO_2026-08-25_TARDE.md`** — comece por este
-último se estiver retomando o trabalho.
+Atualizado em **2026-08-26, 23h30 UTC**. Retrato conferido contra o banco em
+`docs/ESTADO_REAL.md`; trilha de auditoria da Sprint 4 em `docs/SPRINT4_LOG.md`,
+da sessão de 25/08 em `docs/SESSAO_2026-08-25_TARDE.md` e da de 26/08 em
+**`docs/SESSAO_2026-08-26.md`** — comece por este último se estiver retomando
+o trabalho.
 
 ### Onde o projeto vive
 
@@ -107,11 +108,11 @@ não estava, o que deixava a alegação de replicabilidade do edital sem lastro.
 
 | Tabela | Linhas | Observação |
 | --- | --- | --- |
-| `foco_calor` | **143.978** | 01/08/2025 a 24/08/2026, 13 meses, satélite de referência AQUA_M-T |
+| `foco_calor` | **146.060** | 01/08/2025 a 26/08/2026, 13 meses, satélite de referência AQUA_M-T |
 | `area_protegida` | **664** | Todas TI, camada nacional `tis_poligonais` da FUNAI |
 | `municipio_ibge` | **5.570** | Malha IBGE 2022, API de Malhas v3 |
 | `auto_infracao_ibama` | **13.692** | 25/08/2025 a 22/08/2026; 13.572 georreferenciados |
-| `alerta_gerado` | **246** | 109 FOCO_PROXIMO_TI (81 críticos) + 137 REINCIDENCIA_H3 |
+| `alerta_gerado` | **510** | 358 FOCO_PROXIMO_TI (269 críticos) + 152 REINCIDENCIA_H3, em 50 TIs distintas |
 | `alerta_desmatamento` | 0 | DETER/PRODES não ingerido — regra existe e está dormente |
 
 ### Três armadilhas que já custaram caro e vão morder de novo
@@ -130,10 +131,19 @@ não estava, o que deixava a alegação de replicabilidade do edital sem lastro.
 
 3. **Os alertas não cobrem a série histórica.** A regra de proximidade opera em
    janela de 24 horas e a de reincidência em 30 dias; a série retroativa nunca é
-   reprocessada, por desenho. Justapor "246 alertas" e "143.978 focos" sem
+   reprocessada, por desenho. Justapor "510 alertas" e "146.060 focos" sem
    declarar a janela de cada um induz a erro. E **nenhum número pode ser fixado
-   no código**: o total foi de 228 para 246 sozinho, durante o próprio sprint,
-   quando o cron rodou depois da carga histórica.
+   no código**: o total saltou de 246 para 510 numa única tarde, quando a
+   ingestão do arquivo diário alimentou a janela de 24 h pela primeira vez.
+
+4. **O CSV mensal do INPE chega com cerca de um dia de atraso.** Medido em
+   26/08/2026 23h10 UTC: o registro mais recente do arquivo mensal era de 25/08
+   20h12. Como a `FOCO_PROXIMO_TI` só olha 24 horas, carga feita apenas pelo
+   mensal entra **velha demais para a própria janela** e devolve zero alerta de
+   proximidade — foi exatamente o que aconteceu na primeira carga de 26/08. O
+   dado do dia corrente vem do arquivo **diário**, que é o que `--dia` baixa.
+   Consequência operacional: a cadência de 3 em 3 horas do GitHub Actions não é
+   luxo, é o que mantém a regra viva.
 
 ### h3-pg não existe nas builds PG17 do Supabase
 
@@ -178,11 +188,19 @@ Projeto Lovable `71254537-1b5e-476d-8822-60f35e18f661`, React + MapLibre GL JS,
 consumindo o PostgREST só com a anon key. Os invariantes do projeto estão
 gravados no *project knowledge* do Lovable, para não se perderem entre sessões.
 
-O código está espelhado em `frontend/`, sincronizado com o commit **`2809c334`**
+O código está espelhado em `frontend/`, sincronizado com o commit **`c8b688f7`**
 do Lovable. **Sempre confira se o espelho está atrás antes de mexer nele**: o
 painel vivo anda a cada mensagem enviada ao agente, e o espelho só anda quando
-alguém o sincroniza. O jeito rápido de medir a defasagem é procurar marcadores
-do código novo dentro de `frontend/src` em vez de baixar os 42 arquivos.
+alguém o sincroniza.
+
+O jeito barato e seguro de sincronizar, usado em 26/08: pedir o diff acumulado
+entre o commit do espelho e o commit vivo (`get_diff` com `base_sha`), extrair
+dele a lista de arquivos alterados e **aplicar os hunks por script**, em vez de
+retranscrever arquivo por arquivo. Aplicação por script é byte-exata por
+construção — foi transcrição manual que produziu o NBSP indevido da sessão
+anterior. Onde o contexto do hunk não casar, aquele arquivo já divergia da base
+e precisa ser baixado inteiro: em 26/08 foram três (`HeaderGlass.tsx`,
+`__root.tsx`, `index.tsx`) de catorze.
 
 Duas camadas base, **satélite é o padrão**: NASA GIBS e CARTO Dark Matter. O
 modo claro foi implementado e **removido** em 25/08 — ver §10.1 do
@@ -190,7 +208,8 @@ modo claro foi implementado e **removido** em 25/08 — ver §10.1 do
 
 **O build autônomo deixou de ser inferência.** Em 25/08 rodou de verdade, numa
 máquina que nunca tivera Node: `npm install` resolveu 321 pacotes **sem nenhum
-lockfile** e `npm run build` saiu com código 0. É isto que sustenta o critério
+lockfile** e `npm run build` saiu com código 0. Repetido em 26/08 depois da
+ressincronização do espelho, também com código 0. É isto que sustenta o critério
 de replicabilidade do edital. O que falta é **externo**: criar o repositório
 público e dar push.
 
@@ -244,7 +263,8 @@ guardiao-floresta/
 │       ├── ingest_ibama.yml
 │       └── ingest_funai.yml
 └── docs/
-    ├── SESSAO_2026-08-25_TARDE.md   # COMECE AQUI ao retomar o trabalho
+    ├── SESSAO_2026-08-26.md          # COMECE AQUI ao retomar o trabalho
+    ├── SESSAO_2026-08-25_TARDE.md   # sessão anterior
     ├── ESTADO_REAL.md               # documentação × banco, conferido
     ├── SPRINT4_LOG.md               # trilha de auditoria da Sprint 4
     ├── ARCHITECTURE.md
@@ -289,7 +309,8 @@ Executar ingestão manual (primeira carga):
 
 ```bash
 python scripts/ingest_funai.py       # camadas estáticas primeiro
-python scripts/ingest_inpe.py --mes atual
+python scripts/ingest_inpe.py --mes atual   # série do mês; chega ~1 dia atrasada
+python scripts/ingest_inpe.py --dia hoje    # dia corrente: é este que alimenta a janela de 24 h
 python scripts/ingest_ibama.py --full
 ```
 
@@ -330,8 +351,8 @@ quando foi aberto.
 
 ## 8. Backlog priorizado
 
-Estado em 25/08/2026, 17h30 UTC. CONCLUÍDOS: itens 1, 2 e 3 (infra, cargas
-IBGE/FUNAI/INPE/IBAMA, motor validado com 246 alertas reais), item 6 em
+Estado em 26/08/2026, 23h30 UTC. CONCLUÍDOS: itens 1, 2 e 3 (infra, cargas
+IBGE/FUNAI/INPE/IBAMA, motor validado com 510 alertas reais), item 6 em
 versão 2 (painel Lovable com dados reais, cadastro público, série histórica
 de 13 meses, duas camadas de mapa — satélite, que é o padrão, e cartográfica
 escura; o modo claro foi implementado e removido em 25/08/2026), item 9
@@ -343,9 +364,11 @@ do `detalhe_erro`, migração 0023).
 | # | Item | Quem destrava | Por que importa |
 | --- | --- | --- | --- |
 | 8 | Cadastro no **dados.gov.br** | Denis (manual) | **ELIMINATÓRIO** — sem isto a inscrição não é admitida |
-| — | **Repositório público + push** | Denis (manual) | Fecha replicabilidade; o código já está pronto e compila |
-| 7 | **Email** (Resend/SMTP) | Denis (chave do provedor) | Sem ele o cadastro grava e não entrega nada. A trava de PII (item 13) já está pronta |
-| 14 | **Push**: falta só o envio HTTP | Código + `VAPID_SUBJECT` | Chave VAPID gerada em 26/08. Tabela `inscricao_push`, RLS, gatilho e a função `destinatarios_push_do_alerta()` prontos e testados (migrações 0024–0027). **Falta o envio HTTP**, que depende do `VAPID_SUBJECT` — o mesmo contato pendente do bloco LGPD — e de uma assinatura real de navegador para verificar de ponta a ponta |
+| — | **Repositório público + push** | Denis (manual) | Fecha replicabilidade **e liga a ingestão de 3 em 3 horas**: enquanto não houver remoto, os alertas só andam se alguém rodar a carga à mão |
+| 15 | **Domínio próprio e endereço de contato** | Denis (manual) | Destrava três coisas de uma vez: `VAPID_SUBJECT`, o `[EMAIL DE CONTATO A DEFINIR]` do bloco LGPD e o remetente verificado (SPF/DKIM) que o Resend exige. Registrar domínio nunca inclui caixa postal: encaminhamento gratuito resolve o receber, responder pelo endereço exige caixa real |
+| 16 | **Publicar o painel** | Denis (manual) | O projeto Lovable está com `is_published: false`; hoje só existe a URL de preview, que é frágil como link de inscrição |
+| 7 | **Email** (Resend/SMTP) | Denis (chave do provedor) | Sem ele o cadastro grava e não entrega nada. A trava de PII (item 13) já está pronta. Depende do item 15 |
+| 14 | **Push**: falta o cliente e o envio | Código + `VAPID_SUBJECT` | Chave VAPID gerada em 26/08. Tabela `inscricao_push`, RLS, gatilho e a função `destinatarios_push_do_alerta()` prontos e testados (migrações 0024–0027). Faltam **três** peças, não uma: service worker e `pushManager.subscribe()` no painel, o POST que grava a assinatura, e o envio HTTP. Hoje o `NotificacoesAparelho.tsx` só pede permissão, e o comentário no topo dele ainda afirma que a chave e a tabela não existem — deixou de ser verdade em 26/08 |
 | 10 | Rotacionar a `SUPABASE_SERVICE_ROLE_KEY` | Denis (painel Supabase) | A chave passou pela área de transferência |
 | 4 | DETER/PRODES | Código | Regra `DESMAT_EM_TI` existe e está dormente |
 | 5 | ICMBio (UCs) | Código | Regra `FOCO_EM_UC_INTEGRAL` existe e está dormente |

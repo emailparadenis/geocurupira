@@ -44,9 +44,9 @@ Motor de regras espaciais executado no próprio banco cruzando, hoje, três base
 A pauta de proteção de defensores ambientais e comunidades tradicionais tem massa crítica internacional após o caso Bruno Pereira e Dom Phillips. O recorte do projeto são as terras indígenas de todo o país — e os dados mostram que o problema não se resume à Amazônia: no período monitorado, o Cerrado concentra mais focos de calor que o bioma amazônico. A taxa histórica de queimadas em áreas protegidas do Amazonas justifica intervenção sistêmica: os dados públicos existem, mas ninguém os cruzou operacionalmente antes.
 
 Métricas verificadas (25/08/2026, queries em `docs/SPRINT4_LOG.md`):
-- 246 alertas ativos em 25/08/2026: 109 de convergência foco×TI — 81 críticos com fogo detectado DENTRO de terra indígena, em 21 TIs distintas — e 137 de reincidência por célula H3. Janelas distintas e declaradas: a regra de proximidade opera em 24 horas, a de reincidência em 30 dias
+- 510 alertas ativos em 26/08/2026: 358 de convergência foco×TI — 269 críticos com fogo detectado DENTRO de terra indígena, em 50 TIs distintas — e 152 de reincidência por célula H3. Janelas distintas e declaradas: a regra de proximidade opera em 24 horas, a de reincidência em 30 dias
 - Cobertura: 664 terras indígenas da camada nacional da FUNAI (511 Regularizadas/Homologadas elegíveis para a regra de proximidade), 5.570 municípios
-- 143.978 focos do satélite de referência AQUA_M-T ingeridos, cobrindo 13 meses
+- 146.060 focos do satélite de referência AQUA_M-T ingeridos, cobrindo 13 meses
   (01/08/2025 a 24/08/2026) — série contínua, sem mês ausente, com a curva sazonal
   completa: pico de 28.294 em outubro/2025, vale de 1.757 em abril/2026
 - 8.319 focos caíram DENTRO de terra indígena nos últimos 12 meses de calendário,
@@ -58,7 +58,7 @@ Métricas verificadas (25/08/2026, queries em `docs/SPRINT4_LOG.md`):
 
 ### Benefício para a sociedade ou economia (peso 2)
 
-Encurta o ciclo entre detecção satelital e resposta institucional. O sistema já produz o insumo da proteção: em agosto/2026 gerou 109 alertas de convergência foco×TI — 81 críticos com fogo detectado DENTRO de terra indígena, em 21 TIs distintas — publicados em API aberta consumível por MPF, FUNAI e sociedade civil hoje, com o painel gerando o texto de encaminhamento pronto para os canais oficiais de cada órgão. O despacho automático de notificações por email a comunidades cadastradas é o estágio seguinte, com canal técnico (Edge Function + provedor SMTP) projetado e RLS de proteção de dados de contato já ativa e testada.
+Encurta o ciclo entre detecção satelital e resposta institucional. O sistema já produz o insumo da proteção: em agosto/2026 gerou 358 alertas de convergência foco×TI — 269 críticos com fogo detectado DENTRO de terra indígena, em 50 TIs distintas — publicados em API aberta consumível por MPF, FUNAI e sociedade civil hoje, com o painel gerando o texto de encaminhamento pronto para os canais oficiais de cada órgão. O despacho automático de notificações por email a comunidades cadastradas é o estágio seguinte, com canal técnico (Edge Function + provedor SMTP) projetado e RLS de proteção de dados de contato já ativa e testada.
 
 Externalidades positivas mensuráveis:
 - Redução do tempo de resposta a incêndios em áreas protegidas
@@ -91,7 +91,7 @@ dizer onde o trabalho começa depois dele:
 | Mostra focos no mapa | Sim | Sim |
 | Filtra por terra indígena | Sim | Sim |
 | **Classifica por gravidade** | Não — entrega o ponto | Sim: fogo DENTRO do limite é CRÍTICA, até 5 km é ALTA |
-| **Detecta reincidência** | Não | Sim: 3+ focos na mesma célula H3 de 0,74 km² em 30 dias. **137 dos 246 alertas** |
+| **Detecta reincidência** | Não | Sim: 3+ focos na mesma célula H3 de 0,74 km² em 30 dias. **152 dos 510 alertas** |
 | **Prepara a peça de encaminhamento** | Não | Sim: identificador, coordenada com datum, critério da regra, ressalva de que foco não prova autoria, canal oficial de cada órgão |
 | **Publica o resultado derivado em API aberta** | Publica o dado bruto | Publica o **alerta classificado**, reusável por terceiros |
 | Declara o que NÃO cobre | Não | Sim, em seção própria do painel |

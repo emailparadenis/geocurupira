@@ -8,13 +8,13 @@ Inscrição no 2º Concurso de Reúso de Dados Abertos da Controladoria-Geral da
 
 Motor de regras espaciais que cruza, hoje, quatro camadas federais carregadas — focos de calor do INPE, terras indígenas da FUNAI, malha municipal do IBGE e autos de infração do IBAMA (esta última como camada de apoio à análise, ainda sem regra própria) — e traz regras já implementadas, aguardando apenas ingestão dos dados, para alertas DETER/PRODES e unidades de conservação do ICMBio. A arquitetura foi desenhada para seis camadas; o painel indica explicitamente o estado de cada uma. Gera alertas dirigidos, com destinatário institucional definido (MPF, FUNAI, IBAMA), quando fogo converge sobre terras indígenas.
 
-Números verificados em 25/08/2026, 12h UTC (queries em `docs/SPRINT4_LOG.md`;
-retrato completo em `docs/ESTADO_REAL.md`):
+Números verificados em 26/08/2026, 23h30 UTC (retrato completo em
+`docs/ESTADO_REAL.md`):
 
-- **246 alertas** — 109 de fogo próximo ou dentro de terra indígena (81 deles críticos,
-  com fogo detectado DENTRO da TI, em 21 TIs distintas) e 137 de reincidência por célula H3.
-- **143.978 focos** de calor do satélite de referência AQUA_M-T, de 01/08/2025 a
-  24/08/2026 — 13 meses, todos os biomas do Brasil.
+- **510 alertas** — 358 de fogo próximo ou dentro de terra indígena (269 deles críticos,
+  com fogo detectado DENTRO da TI, em 50 TIs distintas) e 152 de reincidência por célula H3.
+- **146.060 focos** de calor do satélite de referência AQUA_M-T, de 01/08/2025 a
+  26/08/2026 — 13 meses, todos os biomas do Brasil.
 - **664 terras indígenas** da camada nacional `tis_poligonais` da FUNAI e **5.570
   municípios** do IBGE.
 - **13.692 autos de infração** do IBAMA lavrados entre 25/08/2025 e 22/08/2026,
@@ -24,9 +24,9 @@ Duas ressalvas de leitura que valem mais que os números:
 
 1. **Os alertas não cobrem os 13 meses.** A regra de proximidade opera em janela de 24
    horas e a de reincidência em 30 dias; a série retroativa não é reprocessada, por
-   desenho. Justapor "246 alertas" e "143.978 focos" sem dizer a janela de cada um
+   desenho. Justapor "510 alertas" e "146.060 focos" sem dizer a janela de cada um
    induz a erro.
-2. **O dado é nacional, e o bioma com mais focos é o Cerrado** (39,7%), não a Amazônia
+2. **O dado é nacional, e o bioma com mais focos é o Cerrado** (39,8%), não a Amazônia
    (34,2%). O painel abre centrado na Amazônia porque é onde há mais alertas — isso é
    enquadramento, não escopo.
 
