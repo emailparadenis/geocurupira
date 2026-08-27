@@ -1,0 +1,18 @@
+{
+  "sprint": "05-geocurupira",
+  "branch": "sprint-05-geocurupira",
+  "iniciado_em": "2026-08-27T03:29:52Z",
+  "rodada": 1,
+  "bloco_atual": 0,
+  "contexto": {
+    "backend": ".",
+    "frontend": "frontend/ (espelho; Lovable e GitHub sync pendente — BLOQUEIOS #1)",
+    "supabase_ref": "akrpeobnleeearqfgwew",
+    "schema": "guardiao (imutavel)",
+    "dominio": "geocurupira.org",
+    "lovable_topo_no_inicio": "7ca7dd155b1c597ff3e14b2123bf9730b70b3b4b",
+    "conversa_lovable_paralela": "ativa ate 03:02 UTC — trabalho Lovable-side sequenciado por ultimo"
+  },
+  "itens": [],
+  "scores": []
+}
