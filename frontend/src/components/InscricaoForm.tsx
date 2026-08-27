@@ -513,9 +513,8 @@ export function InscricaoForm() {
         <p>
           Para pedir seus dados, saber se existem, corrigir, apagar, saber como
           foram usados, levar seu email para outro serviço ou retirar sua
-          autorização, escreva para:{" "}
-          {/* Lacuna real: melhor mostrar a pendência do que fingir canal. */}
-          <span className="form-pendencia">[EMAIL DE CONTATO A DEFINIR]</span>.
+          autorização, escreva para{" "}
+          contato@geocurupira.org.
           Respondemos em até 15 dias.
         </p>
         <p>

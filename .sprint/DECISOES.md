@@ -82,3 +82,24 @@ bearer, respeita `envio_email_ativo=false` e opera em simulação sem
 `RESEND_API_KEY`. Publicar inerte permite testar o pipeline inteiro hoje
 (aceites 1.3–1.8) sem enviar um único email — e ligar depois é mudar um
 parâmetro, não fazer deploy às pressas.
+
+## ADR-008 — O canal de direitos do titular é contato@geocurupira.org
+
+**Contexto.** O júri executor (J2, socioambiental) vetou: o formulário público
+coleta email de população de risco exibindo o literal "[EMAIL DE CONTATO A
+DEFINIR]" como canal LGPD — titular sem canal é titular sem direito.
+
+**Decisão.** contato@geocurupira.org, com responsável no Amazonas (AM, UF do
+autor). Não é escolha minha em nome do Denis: é a decisão QUE ELE JÁ TOMOU ao
+montar a infraestrutura de contato@ na própria conversa do Lovable nesta
+madrugada; o sprint só a propaga aos três lugares que ainda exibiam o
+marcador (TEXTO_LGPD, formulário vivo, e o VAPID_SUBJECT segue no BLOQUEIOS
+#2 porque o .env é intocável pelo agente).
+
+**Alternativa descartada.** Tirar o formulário do ar. Descartada porque a
+caixa passa a receber com o item #2 do BLOQUEIOS (5 minutos no name.com),
+enquanto o marcador nunca receberia nada.
+
+**Consequência.** A pendência de RECEBIMENTO continua real até o #2: o
+endereço está prometido no formulário e precisa de MX. Por isso o #2 subiu de
+prioridade na lista.

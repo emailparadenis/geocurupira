@@ -106,3 +106,14 @@ Item 6.3 do edital. Texto de submissão pronto em `.sprint/SUBMISSAO_DADOS_GOV.m
 Após o item 6 estar em uso nos dois lugares (local + GitHub), painel Supabase →
 Settings → API → Reset da service_role legada (ela transitou pela área de
 transferência em 25/08).
+
+---
+
+## Acrescentados durante a execução (27/08, madrugada)
+
+| # | Ação em uma linha | Por quê |
+| --- | --- | --- |
+| 9 | **Escolher a identidade visual definitiva** | Existem DUAS marcas: a sua (hexágono verde com pegada invertida do Curupira + wordmark Poppins, em `public/logo/` do painel, feita na sua conversa) e a provisória do sprint (hexágono H3 + foco, em `midias/marca/`, hoje no favicon). São coerentes entre si, mas favicon e logo do header devem contar a mesma história — 1 mensagem ao Lovable resolve |
+| 10 | **Aplicar o Bloco 5 (linguagem luminosa) com olhos humanos** | Brief completo em `.sprint/LOVABLE_BRIEFS/bloco5_linguagem_luminosa.md`, em 3 mensagens prontas para colar. Não foi enviado de propósito (ADR-005): inverte a superfície da página e precisa de verificação visual a cada passo |
+| 11 | **Testar o sobrevoo no navegador** | Implementado e verificado linha a linha, mas animação de câmera só se aprova olhando: abra geocurupira.org/como-funciona → "Ver na prática" e confira as 6 paradas, o cancelamento ao arrastar o mapa e o caminho reduced-motion |
+| 12 | **Republicar o painel (botão Publish no Lovable)** | O site público serve o commit anterior ao rebrand e ao sobrevoo; a republicação automática foi barrada pela política de permissões desta sessão — no editor do Lovable é um clique |
