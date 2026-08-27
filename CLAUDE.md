@@ -332,6 +332,7 @@ Rodar as suítes de teste (precisam do `.env` carregado):
 set -a; . <(sed '1s/^\xEF\xBB\xBF//' .env); set +a
 
 python scripts/testes/teste_bloco_a_cadastro.py   # 20 casos do cadastro público
+python scripts/testes/teste_envio_email.py        # 10 casos do plano de envio (0028/0029)
 python scripts/testes/teste_links_fontes.py       # 24 links de fonte, 2 user-agents
 python scripts/testes/teste_payload_api.py        # orçamento de 700 KB no 1º load
 ```
@@ -367,7 +368,7 @@ do `detalhe_erro`, migração 0023).
 | — | **Repositório público + push** | Denis (manual) | Fecha replicabilidade **e liga a ingestão de 3 em 3 horas**: enquanto não houver remoto, os alertas só andam se alguém rodar a carga à mão |
 | 15 | **Domínio próprio e endereço de contato** | Denis (manual) | Destrava três coisas de uma vez: `VAPID_SUBJECT`, o `[EMAIL DE CONTATO A DEFINIR]` do bloco LGPD e o remetente verificado (SPF/DKIM) que o Resend exige. Registrar domínio nunca inclui caixa postal: encaminhamento gratuito resolve o receber, responder pelo endereço exige caixa real |
 | 16 | **Publicar o painel** | Denis (manual) | O projeto Lovable está com `is_published: false`; hoje só existe a URL de preview, que é frágil como link de inscrição |
-| 7 | **Email** (Resend/SMTP) | Denis (chave do provedor) | Sem ele o cadastro grava e não entrega nada. A trava de PII (item 13) já está pronta. Depende do item 15 |
+| 7 | **Email** (Resend/SMTP) | Denis (chave do provedor) | O pipeline INTEIRO existe desde 27/08 (migrações 0028–0029, Edge Functions `enviar_digest` e `resend_webhook`, suíte 10/10): digest por destinatário, idempotência de banco, supressão por bounce, simulação sem chave. Falta só o que é externo: domínio no Resend + chave (`.sprint/BLOQUEIOS.md`) |
 | 14 | **Push**: falta o cliente e o envio | Código + `VAPID_SUBJECT` | Chave VAPID gerada em 26/08. Tabela `inscricao_push`, RLS, gatilho e a função `destinatarios_push_do_alerta()` prontos e testados (migrações 0024–0027). Faltam **três** peças, não uma: service worker e `pushManager.subscribe()` no painel, o POST que grava a assinatura, e o envio HTTP. Hoje o `NotificacoesAparelho.tsx` só pede permissão, e o comentário no topo dele ainda afirma que a chave e a tabela não existem — deixou de ser verdade em 26/08 |
 | 10 | Rotacionar a `SUPABASE_SERVICE_ROLE_KEY` | Denis (painel Supabase) | A chave passou pela área de transferência |
 | 4 | DETER/PRODES | Código | Regra `DESMAT_EM_TI` existe e está dormente |

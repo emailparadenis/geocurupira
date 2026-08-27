@@ -207,8 +207,9 @@ painel exibe aviso explícito, e nenhum texto pode sugerir o contrário.
 
 | Pendência | Dono | Critério de desbloqueio |
 | --- | --- | --- |
-| `RESEND_API_KEY` no Vault do Supabase | Denis | Conta no Resend, domínio remetente verificado (SPF/DKIM), chave gravada no Vault — nunca em texto plano no `cron.job` |
-| Job de notificação chamando a Edge Function | Denis | Ver §8 desta página (caminho HTTP + Vault) |
+| `RESEND_API_KEY` no Vault e nos secrets da função | Denis | Conta no Resend, domínio `geocurupira.org` verificado (DKIM/SPF), chave gravada — passos prontos em `.sprint/BLOQUEIOS.md` itens 3 e 5 |
+| Job de notificação chamando `enviar_digest` | Denis | Ver §8 (caminho HTTP + Vault). O sender já existe: Edge Function `enviar_digest`, deployada INERTE — simulação enquanto `envio_email_ativo=false` ou sem chave. Suíte: `teste_envio_email.py` (10/10) |
+| `RESEND_WEBHOOK_SECRET` nos secrets da função | Denis | Webhook `resend_webhook` (bounce/reclamação → supressão) responde 503 até o segredo existir |
 
 Antes de ligar o envio, faça o teste de ponta a ponta com o **próprio email do
 Denis**, jamais com endereço de terceiro. Confira também o item 13 do backlog
