@@ -91,11 +91,14 @@ Todas as URLs abaixo foram verificadas por busca em agosto de 2026. Se alguma re
 
 ## 4. Estado atual do repositório
 
-Atualizado em **2026-08-26, 23h30 UTC**. Retrato conferido contra o banco em
-`docs/ESTADO_REAL.md`; trilha de auditoria da Sprint 4 em `docs/SPRINT4_LOG.md`,
-da sessão de 25/08 em `docs/SESSAO_2026-08-25_TARDE.md` e da de 26/08 em
-**`docs/SESSAO_2026-08-26.md`** — comece por este último se estiver retomando
-o trabalho.
+Atualizado em **2026-08-27, 04h40 UTC**, ao fim do Sprint 05 (branch
+`sprint-05-geocurupira`, 6 commits sobre `master` — o merge é a primeira
+decisão da retomada). Retrato conferido contra o banco em
+`docs/ESTADO_REAL.md`; trilhas: Sprint 4 em `docs/SPRINT4_LOG.md`, 25/08 em
+`docs/SESSAO_2026-08-25_TARDE.md`, 26/08 em `docs/SESSAO_2026-08-26.md` e
+27/08 (Sprint 05) em **`docs/SESSAO_2026-08-27.md`** — comece por este
+último se estiver retomando o trabalho. O estado operacional do sprint
+(bloqueios, ADRs, scorecard, evidências) vive em **`.sprint/`**.
 
 ### Onde o projeto vive
 
@@ -106,7 +109,7 @@ em vez de um projeto próprio a US$ 10/mês. O schema está exposto na API REST,
 `Content-Profile: guardiao` na escrita). Nada é herdado do `public`: grants e
 policies são todos explícitos.
 
-**27 migrações** (`guardiao_0001..0027`) aplicadas via MCP. Os arquivos em
+**29 migrações** (`guardiao_0001..0029`) aplicadas via MCP. Os arquivos em
 `supabase/migrations/` espelham o banco byte a byte — o espelhamento é feito
 baixando o texto de `supabase_migrations.schema_migrations`, não redigitando.
 
@@ -272,7 +275,8 @@ guardiao-floresta/
 │       ├── ingest_ibama.yml
 │       └── ingest_funai.yml
 └── docs/
-    ├── SESSAO_2026-08-26.md          # COMECE AQUI ao retomar o trabalho
+    ├── SESSAO_2026-08-27.md          # COMECE AQUI ao retomar o trabalho
+    ├── SESSAO_2026-08-26.md          # sessão anterior
     ├── SESSAO_2026-08-25_TARDE.md   # sessão anterior
     ├── ESTADO_REAL.md               # documentação × banco, conferido
     ├── SPRINT4_LOG.md               # trilha de auditoria da Sprint 4
