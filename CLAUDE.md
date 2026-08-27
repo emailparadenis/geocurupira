@@ -411,7 +411,7 @@ Acrescentados ao backlog nesta rodada:
 
 Lista original mantida como referência:
 
-1. **Sanidade da infraestrutura.** Rodar as migrações, ingerir FUNAI e IBGE, validar que `select count(*) from area_protegida where tipo = 'TI'` retorna próximo de 780 (número aproximado de TIs no Brasil).
+1. **Sanidade da infraestrutura.** Rodar as migrações, ingerir FUNAI e IBGE, validar que `select count(*) from area_protegida where tipo = 'TI'` retorna **664** (total do layer `tis_poligonais` da FUNAI; a estimativa antiga de ≈780 não vale para este layer).
 
 2. **Primeira carga INPE.** Rodar `scripts/ingest_inpe.py --mes atual`. Confirmar que os índices GiST estão sendo usados via `explain analyze` em uma consulta de proximidade.
 

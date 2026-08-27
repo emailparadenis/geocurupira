@@ -25,6 +25,8 @@ jobs:
       - name: Executa ingestão
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          # Prefere a chave com escopo; a legada segue como reserva ate a rotacao.
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           FUNAI_WFS_URL: ${{ secrets.FUNAI_WFS_URL }}
           FUNAI_WFS_TYPENAME: ${{ secrets.FUNAI_WFS_TYPENAME }}
