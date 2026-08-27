@@ -86,7 +86,7 @@ buraco mais grave dos dez documentos: a documentação se comparava a
 O BDQueimadas faz, de fato, as duas coisas. A resposta não é negar isso — é
 dizer onde o trabalho começa depois dele:
 
-| | BDQueimadas (INPE) | Guardião da Floresta |
+| | BDQueimadas (INPE) | GeoCurupira |
 | --- | --- | --- |
 | Mostra focos no mapa | Sim | Sim |
 | Filtra por terra indígena | Sim | Sim |
@@ -142,4 +142,4 @@ Denis é servidor da SEFAZ-AM, não da CGU. Está apto a participar.
 
 ## Múltiplas inscrições (item 6.6)
 
-O mesmo participante ou equipe pode inscrever mais de uma iniciativa, desde que os reúsos sejam suficientemente distintos. Recomenda-se inscrever Guardião da Floresta e, em paralelo, AlertaGolpe.BR como segunda submissão. As duas iniciativas usam bases federais completamente diferentes e atendem causas distintas (ambiental e segurança digital).
+O mesmo participante ou equipe pode inscrever mais de uma iniciativa, desde que os reúsos sejam suficientemente distintos. Recomenda-se inscrever GeoCurupira e, em paralelo, AlertaGolpe.BR como segunda submissão. As duas iniciativas usam bases federais completamente diferentes e atendem causas distintas (ambiental e segurança digital).

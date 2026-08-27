@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 64" role="img" aria-label="GeoCurupira, o guardião da floresta">
+  <!-- Wordmark tipográfico. Inter com fallback de sistema; para uso onde a
+       fonte não é garantida (favicon, OG), usar a marca geométrica. -->
+  <polygon points="32,5 55.4,18.5 55.4,45.5 32,59 8.6,45.5 8.6,18.5"
+           fill="none" stroke="#21BAB2" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="32" cy="32" r="7" fill="#C25062"/>
+  <text x="72" y="39" font-family="Inter, 'Segoe UI', Roboto, sans-serif"
+        font-size="28" font-weight="700" fill="#F6F6FB">GeoCurupira</text>
+  <text x="72" y="56" font-family="Inter, 'Segoe UI', Roboto, sans-serif"
+        font-size="12" font-weight="400" fill="#C2C5C7">o guardião da floresta</text>
+</svg>

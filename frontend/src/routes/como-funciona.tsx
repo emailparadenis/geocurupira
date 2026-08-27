@@ -4,17 +4,17 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/como-funciona")({
   head: () => ({
     meta: [
-      { title: "Como funciona — Guardião da Floresta" },
+      { title: "Como funciona — GeoCurupira" },
       {
         name: "description",
         content:
-          "Fontes de dados federais, regras de alerta, limites de cobertura e licenças do painel Guardião da Floresta.",
+          "Fontes de dados federais, regras de alerta, limites de cobertura e licenças do painel GeoCurupira.",
       },
-      { property: "og:title", content: "Como funciona — Guardião da Floresta" },
+      { property: "og:title", content: "Como funciona — GeoCurupira" },
       {
         property: "og:description",
         content:
-          "Fontes de dados federais, regras de alerta, limites de cobertura e licenças do painel Guardião da Floresta.",
+          "Fontes de dados federais, regras de alerta, limites de cobertura e licenças do painel GeoCurupira.",
       },
       { property: "og:type", content: "website" },
     ],

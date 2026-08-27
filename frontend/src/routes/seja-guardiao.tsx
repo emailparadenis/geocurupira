@@ -5,13 +5,13 @@ import { InscricaoForm } from "../components/InscricaoForm";
 export const Route = createFileRoute("/seja-guardiao")({
   head: () => ({
     meta: [
-      { title: "Receba os alertas — cadastro | Guardião da Floresta" },
+      { title: "Receba os alertas — cadastro | GeoCurupira" },
       {
         name: "description",
         content:
           "Cadastre seu email para receber alertas de focos de calor dentro e perto das terras indígenas, nos municípios ou no estado que você escolher.",
       },
-      { property: "og:title", content: "Receba os alertas — Guardião da Floresta" },
+      { property: "og:title", content: "Receba os alertas — GeoCurupira" },
       {
         property: "og:description",
         content:

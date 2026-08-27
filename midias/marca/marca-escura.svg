@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Marca do GeoCurupira: célula hexagonal H3 com um foco de calor no centro">
+  <!-- Variante para superfície ESCURA: teal institucional com halo (glow médio,
+       Bloco 5.3). O foco central usa a escala quente de severidade — severidade
+       nunca é teal (Bloco 5.4). -->
+  <defs>
+    <filter id="gc-halo" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <polygon points="32,5 55.4,18.5 55.4,45.5 32,59 8.6,45.5 8.6,18.5"
+           fill="none" stroke="#21BAB2" stroke-width="4"
+           stroke-linejoin="round" filter="url(#gc-halo)"/>
+  <circle cx="32" cy="32" r="7" fill="#C25062"/>
+</svg>

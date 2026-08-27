@@ -79,14 +79,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Guardião da Floresta — Alertas de fogo sobre terras indígenas" },
+      { title: "GeoCurupira — alertas de fogo sobre terras indígenas" },
       {
         name: "description",
         content:
           "Painel público de alertas de fogo sobre terras indígenas no Brasil, construído sobre dados abertos federais.",
       },
       { name: "theme-color", content: "#020202" },
-      { property: "og:title", content: "Guardião da Floresta — Alertas de fogo sobre terras indígenas" },
+      { property: "og:title", content: "GeoCurupira — alertas de fogo sobre terras indígenas" },
       {
         property: "og:description",
         content:
@@ -100,6 +100,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
@@ -126,7 +127,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
-  /* Modo Claro escolhido no mapa vale em todas as rotas (leitura sob sol). */
+  /* A camada base escolhida no mapa (satélite ou cartográfica) persiste entre as rotas. */
   useEffect(() => {
     aplicarCamada(lerCamada());
   }, []);

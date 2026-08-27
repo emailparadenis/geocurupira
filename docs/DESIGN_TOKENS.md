@@ -1,4 +1,4 @@
-# Design tokens — Guardião da Floresta
+# Design tokens — GeoCurupira
 
 Fonte: `midias/especificacao_visual_modelo_layout.md` (84 KB, 20 seções),
 `midias/modelo_layout.css` (tokens normalizados do vídeo de referência

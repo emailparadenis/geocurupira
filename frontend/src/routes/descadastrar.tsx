@@ -13,16 +13,16 @@ export const Route = createFileRoute("/descadastrar")({
   validateSearch: zodValidator(buscaSchema),
   head: () => ({
     meta: [
-      { title: "Cancelar alertas — Guardião da Floresta" },
+      { title: "Cancelar alertas — GeoCurupira" },
       {
         name: "description",
         content:
-          "Cancelamento do envio de alertas do Guardião da Floresta pelo link enviado por email.",
+          "Cancelamento do envio de alertas do GeoCurupira pelo link enviado por email.",
       },
-      { property: "og:title", content: "Cancelar alertas — Guardião da Floresta" },
+      { property: "og:title", content: "Cancelar alertas — GeoCurupira" },
       {
         property: "og:description",
-        content: "Cancelamento do envio de alertas do Guardião da Floresta.",
+        content: "Cancelamento do envio de alertas do GeoCurupira.",
       },
       { property: "og:type", content: "website" },
       { name: "robots", content: "noindex" },

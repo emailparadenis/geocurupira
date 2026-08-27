@@ -13,16 +13,16 @@ export const Route = createFileRoute("/confirmar")({
   validateSearch: zodValidator(buscaSchema),
   head: () => ({
     meta: [
-      { title: "Confirmar cadastro — Guardião da Floresta" },
+      { title: "Confirmar cadastro — GeoCurupira" },
       {
         name: "description",
         content:
-          "Confirmação do cadastro de alertas do Guardião da Floresta pelo link enviado por email.",
+          "Confirmação do cadastro de alertas do GeoCurupira pelo link enviado por email.",
       },
-      { property: "og:title", content: "Confirmar cadastro — Guardião da Floresta" },
+      { property: "og:title", content: "Confirmar cadastro — GeoCurupira" },
       {
         property: "og:description",
-        content: "Confirmação do cadastro de alertas do Guardião da Floresta.",
+        content: "Confirmação do cadastro de alertas do GeoCurupira.",
       },
       { property: "og:type", content: "website" },
       { name: "robots", content: "noindex" },

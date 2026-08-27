@@ -233,3 +233,20 @@ hunks — `HeaderGlass.tsx`, `__root.tsx` e `index.tsx` já divergiam da base
 `2809c334`, sinal de que a sincronização anterior não tinha sido byte-exata — e
 foram baixados inteiros. Conferido depois: nenhum NBSP real no espelho, o
 escape literal `\u00a0` do `InscricaoForm.tsx` preservado, só LF, sem CRLF.
+
+
+## Reverificação — 2026-08-27, 05h UTC (Sprint 05)
+
+O que mudou no banco nesta madrugada, tudo por migração aditiva:
+
+| Item | Antes | Agora |
+| --- | --- | --- |
+| Migrações guardiao | 27 | **29** (0028 plano de envio, 0029 grants corretivos) |
+| `supressao_email` | não existia | **0 linhas** (tabela nova, RLS, sem PII) |
+| Edge Functions | motor_alertas | + **enviar_digest** (inerte por 3 portões) e **resend_webhook** (503 sem segredo) |
+| Suítes | 20 + 24 + payload | + **teste_envio_email.py 10/10**; Bloco A re-executado 20/20 |
+| Idempotência do motor | declarada | **provada**: dupla execução → 510 = 510 |
+
+Correção que só o teste achou: o `revoke from public` derruba o EXECUTE do
+service_role — a 0029 conserta o plano de envio E o defeito gêmeo latente da
+função push (0024), que havia sido validada só pelo SQL Editor.

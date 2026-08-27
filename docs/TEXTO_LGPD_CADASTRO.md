@@ -12,7 +12,7 @@ Base normativa: Lei nº 13.709/2018 (LGPD), arts. 6º, 7º, 8º, 9º, 18, 33 a 3
 > **PENDÊNCIA BLOQUEANTE ANTES DE PUBLICAR.** O art. 9º, IV e o art. 41 exigem
 > canal de contato **literal e público** do responsável. Remeter a outra página
 > não cumpre. Denis precisa decidir qual endereço vai no lugar de
-> `[EMAIL DE CONTATO A DEFINIR]` — de preferência um endereço criado para o
+> `contato@geocurupira.org` — endereço definido em 27/08/2026 (ADR-008); era, de preferência, um endereço criado para o
 > projeto, não o pessoal — e informar a UF. Enquanto o marcador existir, o
 > formulário não deve ir ao ar.
 
@@ -91,11 +91,11 @@ Esse registro é apagado sozinho depois de 90 dias.
 
 **Quem responde por isto**
 Denis Moura de Oliveira Rocha, autor e responsável pelo projeto Guardião da
-Floresta — [UF A DEFINIR].
+Floresta — Amazonas (AM).
 
 Para pedir seus dados, saber se existem, corrigir, apagar, saber como foram
 usados, levar seu email para outro serviço ou retirar sua autorização, escreva
-para: **[EMAIL DE CONTATO A DEFINIR]**. Respondemos em até 15 dias.
+para: **contato@geocurupira.org**. Respondemos em até 15 dias.
 
 Se preferir, você também pode reclamar diretamente à Autoridade Nacional de
 Proteção de Dados (ANPD), pelo site gov.br/anpd.

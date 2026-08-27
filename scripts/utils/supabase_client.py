@@ -41,7 +41,9 @@ def _base_url() -> str:
 
 
 def _service_key() -> str:
-    return _env("SUPABASE_SERVICE_ROLE_KEY")
+    # Prefere a chave com escopo (sb_secret_...); cai para a service_role
+    # legada enquanto a rotação (BLOQUEIOS #6/#8 do Sprint 05) não terminar.
+    return os.environ.get("SUPABASE_SECRET_KEY") or _env("SUPABASE_SERVICE_ROLE_KEY")
 
 
 def _batch_size() -> int:

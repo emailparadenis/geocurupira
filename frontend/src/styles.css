@@ -2754,149 +2754,6 @@ text.serie-fan-in {
   }
 }
 
-/* ---------- Card de transmissão ao vivo (só desktop) ---------- */
-
-.tv-card {
-  display: none;
-}
-
-@media (min-width: 1050px) {
-  .tv-card {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: 320px;
-    max-width: 100%;
-    padding: 12px;
-    border-radius: var(--radius-panel);
-  }
-}
-
-.tv-card-cabecalho {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.tv-card-titulo {
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  background: transparent;
-  border: 0;
-  padding: 0;
-  text-align: left;
-  cursor: help;
-}
-
-/* Ressalva sempre visível: um vídeo ao lado dos alertas não é evidência. */
-.tv-card-selo {
-  flex: none;
-  padding: 2px 8px;
-  border-radius: 9999px;
-  border: 1px solid var(--glass-border);
-  background: rgba(2, 2, 2, 0.5);
-  color: var(--text-secondary);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.tv-card-dica {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 40;
-  max-width: 280px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--glass-border);
-  background: rgba(2, 2, 2, 0.92);
-  backdrop-filter: blur(14px);
-  color: var(--text-secondary);
-  font-size: 0.75rem;
-  line-height: 1.45;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-4px);
-  transition:
-    opacity var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
-}
-
-.tv-card-dica--visivel {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tv-card-dica {
-    transition: opacity var(--dur-fast) linear;
-    transform: none;
-  }
-}
-
-
-.tv-card-palco {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: 12px;
-  overflow: hidden;
-  background: rgba(2, 2, 2, 0.82);
-  border: 1px solid var(--glass-border);
-}
-
-.tv-card-iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  display: block;
-}
-
-.tv-card-play {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  height: 100%;
-  min-height: 44px;
-  padding: 12px;
-  border: 0;
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  font-weight: 600;
-  font-size: 0.875rem;
-  cursor: pointer;
-}
-
-.tv-card-play:hover {
-  background: rgba(131, 211, 207, 0.1);
-}
-
-.tv-card-play-icone {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 9999px;
-  border: 1px solid var(--glass-border);
-  color: var(--cyan);
-}
-
-/* Aviso dentro do próprio botão de play: a decisão é tomada ali. */
-.tv-card-play-nota {
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--text-secondary);
-}
-
 
 /* Botão de notificação: aria-disabled (focalizável), contraste medido em 0.75. */
 .form-card .btn-primary[aria-disabled="true"] {
@@ -2927,4 +2784,136 @@ text.serie-fan-in {
   line-height: 1.45;
   color: var(--text-secondary);
   margin: 0 0 4px;
+}
+
+/* ---------- Sobrevoo guiado (demonstração com dado real) ---------- */
+
+.sobrevoo-card {
+  position: absolute;
+  z-index: 30;
+  left: 12px;
+  right: 12px;
+  bottom: 16px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (min-width: 1050px) {
+  .sobrevoo-card {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    margin: 0;
+  }
+}
+
+.sobrevoo-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sobrevoo-progresso {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+
+.sobrevoo-titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sobrevoo-detalhe {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.sobrevoo-link {
+  color: var(--cyan);
+  font-weight: 600;
+}
+
+.sobrevoo-controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sobrevoo-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  border: 1px solid var(--glass-border);
+  background: rgba(131, 211, 207, 0.08);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.sobrevoo-btn:hover {
+  background: rgba(131, 211, 207, 0.16);
+}
+
+.sobrevoo-btn--sair {
+  margin-left: auto;
+  border-color: rgba(226, 143, 143, 0.45);
+  color: var(--text-secondary);
+}
+
+/* Convite em /como-funciona */
+.sobrevoo-convite {
+  margin: 16px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.sobrevoo-convite .btn-primary {
+  border: 0;
+  cursor: pointer;
+}
+
+.sobrevoo-estatico-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sobrevoo-estatico-card {
+  padding: 12px 14px;
+  border-radius: 14px;
+}
+
+.sobrevoo-estatico-card h3 {
+  margin: 0 0 4px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sobrevoo-estatico-card p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
 }
