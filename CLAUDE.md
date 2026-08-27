@@ -1,6 +1,15 @@
-# CLAUDE.md — Guardião da Floresta
+# CLAUDE.md — GeoCurupira
 
-Documento de handoff para retomada do projeto em Claude Code. Leia este arquivo por completo antes de tocar em qualquer código. Ele reflete o estado do repositório na data em que foi gerado e as decisões arquiteturais já tomadas.
+Documento de handoff para retomada do projeto em Claude Code.
+
+> **Nota de histórico (27/08/2026).** O produto chamou-se "Guardião da
+> Floresta" até esta data e nasceu para o concurso como **GeoCurupira, o
+> guardião da floresta** — nada havia sido inscrito, então não existe
+> divergência a conciliar. O rebranding é de SUPERFÍCIE: schema `guardiao`,
+> tabelas, funções, jobs `guardiao_*`, env vars, workflows, project ref e a
+> pasta do repositório NÃO mudam (ADR-004 em `.sprint/DECISOES.md`). As
+> trilhas de auditoria (`SPRINT4_LOG.md`, `SESSAO_*.md`) mantêm o nome da
+> época: log não se reescreve. Leia este arquivo por completo antes de tocar em qualquer código. Ele reflete o estado do repositório na data em que foi gerado e as decisões arquiteturais já tomadas.
 
 ## 1. Contexto
 
