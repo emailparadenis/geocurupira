@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { createLazyFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { SobrevooConvite } from "../components/SobrevooConvite";
+
 /*
  * Página documental carregada sob demanda (code-splitting): o bundle inicial
  * do mapa não paga o custo deste conteúdo.
@@ -151,11 +153,12 @@ function ComoFuncionaPage() {
         <header className="doc-header">
           <h1>Como funciona</h1>
           <p className="doc-lead">
-            O Guardião da Floresta cruza dados abertos federais para apontar
+            O GeoCurupira cruza dados abertos federais para apontar
             fogo sobre terras indígenas e preparar o encaminhamento
             institucional de cada alerta. O mapa abre na Amazônia; os dados
             cobrem todo o Brasil.
           </p>
+          <SobrevooConvite />
         </header>
 
         <section className="doc-section-plain" aria-labelledby="doc-caminho">

@@ -268,9 +268,11 @@ interface DadosCamadas {
   alertas: Alerta[];
   tis: TerraIndigenaMapa[] | null;
   selecionadoId: string;
+  sobrevooId: string;
 }
 
 const IDS_CAMADAS = [
+  "alerta-sobrevoo",
   "alerta-selecionado",
   "alertas-pontos",
   "alertas-cluster-count",
@@ -442,6 +444,22 @@ function montar(
       "circle-stroke-color": cor.selecionado,
     },
   });
+
+  /* Halo ciano do alerta em foco durante o sobrevoo guiado. Estático: o
+   * movimento do sobrevoo é a câmera, nada pulsa sobre dado de fogo. */
+  map.addLayer({
+    id: "alerta-sobrevoo",
+    type: "circle",
+    source: "alertas",
+    filter: ["==", ["get", "id"], dados.sobrevooId],
+    paint: {
+      "circle-color": "rgba(0, 0, 0, 0)",
+      "circle-radius": 24,
+      "circle-stroke-width": 3,
+      "circle-stroke-color": "#83D3CF",
+      "circle-stroke-opacity": 0.9,
+    },
+  });
 }
 
 interface MapViewProps {
@@ -450,6 +468,10 @@ interface MapViewProps {
   camada: CamadaBase;
   selecionado: Alerta | null;
   onSelecionar: (alerta: Alerta) => void;
+  /* Alerta destacado pelo sobrevoo guiado (anel ciano), se houver. */
+  sobrevooId?: string | null;
+  /* Entrega a instância do mapa ao sobrevoo; null ao desmontar. */
+  onMapaPronto?: (map: MaplibreMap | null) => void;
 }
 
 export function MapView({
@@ -458,6 +480,8 @@ export function MapView({
   camada,
   selecionado,
   onSelecionar,
+  sobrevooId = null,
+  onMapaPronto,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const veuRef = useRef<HTMLDivElement>(null);
@@ -475,6 +499,10 @@ export function MapView({
   selecionadoRef.current = selecionado;
   const onSelecionarRef = useRef(onSelecionar);
   onSelecionarRef.current = onSelecionar;
+  const sobrevooIdRef = useRef(sobrevooId);
+  sobrevooIdRef.current = sobrevooId;
+  const onMapaProntoRef = useRef(onMapaPronto);
+  onMapaProntoRef.current = onMapaPronto;
 
   useEffect(() => {
     let cancelled = false;
@@ -541,8 +569,10 @@ export function MapView({
               alertas: alertasRef.current,
               tis: tisRef.current,
               selecionadoId: selecionadoRef.current?.id ?? "",
+              sobrevooId: sobrevooIdRef.current ?? "",
             },
           );
+          onMapaProntoRef.current?.(alvo);
         });
       });
 
@@ -628,6 +658,7 @@ export function MapView({
     return () => {
       cancelled = true;
       prontoRef.current = false;
+      onMapaProntoRef.current?.(null);
       popupRef.current?.remove();
       popupRef.current = null;
       map?.remove();
@@ -678,9 +709,17 @@ export function MapView({
         alertas: alertasRef.current,
         tis: tisRef.current,
         selecionadoId: selecionadoRef.current?.id ?? "",
+        sobrevooId: sobrevooIdRef.current ?? "",
       });
     });
   }, [camada]);
+
+  /* Anel ciano do sobrevoo: só troca o filtro, sem remontar o mapa. */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !prontoRef.current) return;
+    map.setFilter("alerta-sobrevoo", ["==", ["get", "id"], sobrevooId ?? ""]);
+  }, [sobrevooId]);
 
 
   // Seleção: destaca o ponto no mapa e centraliza (flyTo; jumpTo se o

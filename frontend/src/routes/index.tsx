@@ -19,7 +19,8 @@ import { HeaderGlass } from "../components/HeaderGlass";
 import { AlertsPanel } from "../components/AlertsPanel";
 import { BasemapToggle } from "../components/BasemapToggle";
 import { SeriePainel } from "../components/SerieCards";
-import { TransmissaoAoVivo } from "../components/TransmissaoAoVivo";
+import { Sobrevoo } from "../components/Sobrevoo";
+import type { Map as MaplibreMap } from "maplibre-gl";
 
 
 /*
@@ -31,13 +32,15 @@ const buscaSchema = z.object({
   prioridade: fallback(z.string(), "").default(""),
   tipo: fallback(z.string(), "").default(""),
   dias: fallback(z.number().int(), 30).default(30),
+  /* tour=1 apenas DISPARA o sobrevoo; o estado dele vive fora da URL. */
+  tour: fallback(z.number().int(), 0).default(0),
 });
 
 export const Route = createFileRoute("/")({
   validateSearch: zodValidator(buscaSchema),
   head: () => ({
     meta: [
-      { title: "Guardião da Floresta — Alertas de fogo sobre terras indígenas" },
+      { title: "GeoCurupira — alertas de fogo sobre terras indígenas" },
       {
         name: "description",
         content:
@@ -45,7 +48,7 @@ export const Route = createFileRoute("/")({
       },
       {
         property: "og:title",
-        content: "Guardião da Floresta — Alertas de fogo sobre terras indígenas",
+        content: "GeoCurupira — alertas de fogo sobre terras indígenas",
       },
       {
         property: "og:description",
@@ -61,6 +64,11 @@ export const Route = createFileRoute("/")({
 function MapPage() {
   const busca = Route.useSearch();
   const [selecionado, setSelecionado] = useState<Alerta | null>(null);
+  /* O sobrevoo nasce do tour=1 e depois vive só em estado local: um F5 no
+   * meio devolve o painel normal, com o tour reiniciável. */
+  const [sobrevooAtivo, setSobrevooAtivo] = useState(busca.tour === 1);
+  const [sobrevooFoco, setSobrevooFoco] = useState<string | null>(null);
+  const [mapa, setMapa] = useState<MaplibreMap | null>(null);
   /* Satélite é a camada padrão do painel. */
   const [camada, setCamada] = useState<CamadaBase>("satelite");
   const {
@@ -159,12 +167,27 @@ function MapPage() {
         camada={camada}
         selecionado={selecionado}
         onSelecionar={setSelecionado}
+        sobrevooId={sobrevooFoco}
+        onMapaPronto={setMapa}
       />
+      {sobrevooAtivo && (
+        <Sobrevoo
+          map={mapa}
+          alertas={alertas}
+          carregando={alertasQuery.isPending}
+          onAbrirAlerta={setSelecionado}
+          onFoco={setSobrevooFoco}
+          onEncerrar={() => {
+            setSobrevooAtivo(false);
+            setSobrevooFoco(null);
+          }}
+        />
+      )}
+
       <div className="top-left-stack">
         <HeaderGlass dias={filtros.dias} />
         <BasemapToggle camada={camada} onTrocar={setCamada} />
         {estatisticasAberto && <SeriePainel visivel />}
-        <TransmissaoAoVivo />
       </div>
 
       {(alertasAberto || desktop) && (

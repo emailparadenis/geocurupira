@@ -508,7 +508,7 @@ export function InscricaoForm() {
         </p>
         <p>
           <strong>Quem responde por isto</strong> — Denis Moura de Oliveira
-          Rocha, autor e responsável pelo projeto Guardião da Floresta.
+          Rocha, autor e responsável pelo projeto GeoCurupira.
         </p>
         <p>
           Para pedir seus dados, saber se existem, corrigir, apagar, saber como

@@ -133,7 +133,7 @@ export function MenuLateral() {
             aria-modal="true"
             aria-label="Menu de navegação"
           >
-            <p className="menu-gaveta-titulo">Guardião da Floresta</p>
+            <p className="menu-gaveta-titulo">GeoCurupira</p>
             <nav aria-label="Seções do painel">
               <ul className="menu-lista">
                 {ROTAS.map((link) => (

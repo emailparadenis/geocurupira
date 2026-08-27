@@ -62,11 +62,11 @@ export function HeaderGlass({ dias }: { dias: number }) {
       <div className="app-header-top">
         <MenuLateral />
         <div className="app-header-title">
-          <h1>Guardião da Floresta</h1>
+          <h1>GeoCurupira</h1>
           <p>
-            Fogo dentro e perto das terras indígenas, e fogo que se repete no
-            mesmo lugar. Brasil inteiro, com dados públicos do INPE, da FUNAI e
-            do IBGE.
+            O guardião da floresta: fogo dentro e perto das terras indígenas, e
+            fogo que se repete no mesmo lugar. Brasil inteiro, com dados
+            públicos do INPE, da FUNAI e do IBGE.
           </p>
         </div>
 

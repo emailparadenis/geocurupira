@@ -1,8 +1,16 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
+import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
-const errorMiddleware = createMiddleware().server(async ({ next }) => {
+// As rotas /lovable/* (webhooks e preview de email) autenticam sozinhas e
+// não podem passar por CSRF nem por redirecionamentos do app.
+function ehRotaLovable(request: Request): boolean {
+  return new URL(request.url).pathname.startsWith("/lovable/");
+}
+
+const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
+  if (ehRotaLovable(request)) return next();
   try {
     return await next();
   } catch (error) {
@@ -21,9 +29,10 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
 // file opts out, so re-add it explicitly to keep server functions protected
 // from cross-site requests.
 const csrfMiddleware = createCsrfMiddleware({
-  filter: (ctx) => ctx.handlerType === "serverFn",
+  filter: (ctx) => ctx.handlerType === "serverFn" && !ehRotaLovable(ctx.request),
 });
 
 export const startInstance = createStart(() => ({
+  functionMiddleware: [attachSupabaseAuth],
   requestMiddleware: [errorMiddleware, csrfMiddleware],
 }));

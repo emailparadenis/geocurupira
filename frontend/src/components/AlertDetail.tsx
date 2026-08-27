@@ -63,7 +63,7 @@ const ORGAOS = [
  * Não existe parceria com MPF, FUNAI ou IBAMA — o texto não pode sugerir uma.
  */
 const AVISO_ENVIO =
-  "O Guardião da Floresta não envia mensagens a nenhum órgão. O painel monta o texto e você envia por conta própria.";
+  "O GeoCurupira não envia mensagens a nenhum órgão. O painel monta o texto e você envia por conta própria.";
 
 /*
  * mailto: com assunto e corpo prontos e DESTINATÁRIO VAZIO — os órgãos
