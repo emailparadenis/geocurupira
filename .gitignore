@@ -65,14 +65,27 @@ frontend/.tanstack/
 frontend/.vite/
 frontend/src/routeTree.gen.ts
 
-# Mídias de trabalho pesadas (31/08/2026). Vídeo 4K e fotos de banco de imagem
-# usados para composição visual: 70 MB que nenhum build consome e que todo
-# clone pagaria. Ficam no disco, fora do repositório. `midias/marca/` e
-# `modelo_layout.mp4` continuam versionados — são ativos do produto e já estão
-# no histórico.
-midias/1648493_Amazonas_Amazon_River_3840x2160.mp4
-midias/aerial-sunset-view-amazon-rainforest-brazil.jpg
-midias/river-forest-with-heart-shaped-island-middle-nature-background-ai.jpg
+# `midias/` é pasta de trabalho LOCAL, inteira fora do repositório (31/08/2026).
+# Duas categorias vivem nela e nenhuma pode ser publicada:
+#
+#   1. Mídia pesada de composição — vídeo 4K e duas fotos de banco de imagem,
+#      ~70 MB que nenhum build consome e que todo clone pagaria.
+#
+#   2. Material de referência de TERCEIRO — `modelo_layout.mp4`,
+#      `modelo_dash.jpeg`, `modelo_layout.css`, `demo_modelo_layout.html` e
+#      `especificacao_visual_modelo_layout.md`, 11,4 MB que eram 92% do
+#      repositório. Descrevem a interface de OUTRO produto e não têm licença
+#      declarada: publicá-los sob a MIT deste projeto seria indevido. O
+#      artefato durável é `docs/DESIGN_TOKENS.md`, que já transcreveu os
+#      tokens com a atribuição feita.
+#
+# Ressalva honesta: sair do índice não encolhe o clone. `modelo_layout.mp4`
+# entrou no commit inicial `8439991` e segue no histórico; removê-lo de lá
+# exigiria reescrever todos os SHAs, e os logs de sessão citam SHAs locais.
+#
+# Os ativos de marca, que SÃO do produto e continuam versionados, mudaram-se
+# de `midias/marca/` para `marca/` na mesma data.
+midias/
 
 # PDFs de referência: edital, página do concurso e o FORMULÁRIO DE INSCRIÇÃO
 # impresso do navegador. O formulário pode conter dado pessoal do autor, e

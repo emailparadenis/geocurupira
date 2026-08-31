@@ -1,8 +1,15 @@
 # Design tokens — GeoCurupira
 
-Fonte: `midias/especificacao_visual_modelo_layout.md` (84 KB, 20 seções),
-`midias/modelo_layout.css` (tokens normalizados do vídeo de referência
-1024×694) e `midias/demo_modelo_layout.html`. Extraído em 2026-08-25.
+Fonte: `especificacao_visual_modelo_layout.md` (84 KB, 20 seções),
+`modelo_layout.css` (tokens normalizados do vídeo de referência 1024×694) e
+`demo_modelo_layout.html`. Extraído em 2026-08-25 da pasta local `midias/`.
+
+**Esses arquivos saíram do repositório em 31/08/2026** e seguem apenas no disco
+do autor. Descrevem a interface de outro produto, não têm licença declarada e
+nenhum build os consome — publicá-los sob a MIT deste projeto seria indevido.
+Este documento é o artefato durável: os tokens abaixo já estão transcritos com
+a atribuição feita. Caminhos `midias/…` citados adiante e nos logs de sessão
+são registro da época, não caminho vivo.
 
 A referência descreve uma interface de **grafo regulatório**; o painel do
 Guardião é um **mapa**. Os tokens de superfície, texto, tipografia, espaço,
