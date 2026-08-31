@@ -3,7 +3,7 @@
 Registro de decisão escrito ANTES da implementação do formulário, conforme
 exigido no prompt de ajustes de produto. Migração: `0016_cadastro_guardiao.sql`.
 Suíte de verificação: `scripts/testes/teste_bloco_a_cadastro.py` (17/17 em
-2026-08-25). Parecer de segurança: `docs/SPRINT4_LOG.md`, seção Bloco A.
+2026-08-25). Parecer de segurança: auditoria independente derrubou duas propriedades declaradas; ambas foram corrigidas na migração `0018`.
 
 ## 1. Para que serve
 

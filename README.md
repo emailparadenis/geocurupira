@@ -8,8 +8,7 @@ Inscrição no 2º Concurso de Reúso de Dados Abertos da Controladoria-Geral da
 
 Motor de regras espaciais que cruza, hoje, quatro camadas federais carregadas — focos de calor do INPE, terras indígenas da FUNAI, malha municipal do IBGE e autos de infração do IBAMA (esta última como camada de apoio à análise, ainda sem regra própria) — e traz regras já implementadas, aguardando apenas ingestão dos dados, para alertas DETER/PRODES e unidades de conservação do ICMBio. A arquitetura foi desenhada para seis camadas; o painel indica explicitamente o estado de cada uma. Gera alertas dirigidos, com destinatário institucional definido (MPF, FUNAI, IBAMA), quando fogo converge sobre terras indígenas.
 
-Números verificados em 26/08/2026, 23h30 UTC (retrato completo em
-`docs/ESTADO_REAL.md`):
+Números verificados em 26/08/2026, 23h30 UTC, por consulta direta ao banco:
 
 - **510 alertas** — 358 de fogo próximo ou dentro de terra indígena (269 deles críticos,
   com fogo detectado DENTRO da TI, em 50 TIs distintas) e 152 de reincidência por célula H3.
@@ -56,7 +55,34 @@ Planejadas (regras implementadas no motor, ingestão pendente):
 
 ## Instalação
 
-Consulte `CLAUDE.md` seção 7 para comandos e sequência.
+```bash
+git clone https://github.com/emailparadenis/geocurupira.git && cd geocurupira
+
+# ambiente Python
+python -m venv .venv
+source .venv/bin/activate    # Windows (Git Bash): source .venv/Scripts/activate
+pip install -r requirements.txt
+
+# variáveis de ambiente
+cp .env.example .env         # edite com as credenciais do seu projeto Supabase
+
+# migrações (CLI do Supabase)
+supabase link --project-ref <seu-project-ref>
+supabase db push
+
+# primeira carga, nesta ordem
+python scripts/ingest_funai.py              # camadas estáticas primeiro
+python scripts/ingest_ibge.py
+python scripts/ingest_inpe.py --mes atual   # série do mês; o CSV chega ~1 dia atrasado
+python scripts/ingest_inpe.py --dia hoje    # dia corrente: é o que alimenta a janela de 24 h
+python scripts/ingest_ibama.py --full
+
+# frontend (Node LTS)
+cd frontend && npm install && npm run build
+```
+
+As suítes de verificação vivem em `scripts/testes/` e precisam do `.env`
+carregado no ambiente.
 
 ## Estrutura
 

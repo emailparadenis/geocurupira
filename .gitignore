@@ -91,3 +91,15 @@ midias/
 # impresso do navegador. O formulário pode conter dado pessoal do autor, e
 # repositório público não tem desfazer. O edital é citado por norma e link.
 docs/*.pdf
+
+# Documentação interna de processo (31/08/2026): sessões de trabalho, estado de
+# sprint, handoff de assistente e planos do editor. Continua no disco do autor;
+# o repositório público carrega o README e a documentação técnica de docs/.
+CLAUDE.md
+.claude/
+.sprint/
+docs/SESSAO_*.md
+docs/SPRINT4_LOG.md
+docs/ESTADO_REAL.md
+docs/METODOLOGIA_RETROSPECTIVA.md
+frontend/.lovable/

@@ -33,7 +33,7 @@ O projeto não promove preconceito, discriminação ou desinformação. Não foi
 
 ### Apresentação e usabilidade (peso 1)
 
-Painel público em React + MapLibre GL JS (construído via Lovable, código exportável), dark glassmorphism sobre a especificação de `docs/DESIGN_TOKENS.md`. Mapa com clustering, alternância satélite (NASA GIBS) / cartográfico (CARTO), overlay das 664 TIs, filtros por UF, período, regra e prioridade resolvidos no servidor, e ficha de alerta com ação institucional embutida que PREPARA o encaminhamento — texto pronto para copiar + canal oficial (Sala de Atendimento ao Cidadão do MPF, Fala.BR/FUNAI, Linha Verde e Fala.BR do IBAMA). Acessibilidade WCAG 2.1 AA. Suíte de testes com evidência em `docs/SPRINT4_LOG.md`.
+Painel público em React + MapLibre GL JS (construído via Lovable, código exportável), dark glassmorphism sobre a especificação de `docs/DESIGN_TOKENS.md`. Mapa com clustering, alternância satélite (NASA GIBS) / cartográfico (CARTO), overlay das 664 TIs, filtros por UF, período, regra e prioridade resolvidos no servidor, e ficha de alerta com ação institucional embutida que PREPARA o encaminhamento — texto pronto para copiar + canal oficial (Sala de Atendimento ao Cidadão do MPF, Fala.BR/FUNAI, Linha Verde e Fala.BR do IBAMA). Acessibilidade WCAG 2.1 AA. Suíte de testes em `scripts/testes/`.
 
 ### Inovação e originalidade (peso 1)
 
@@ -43,7 +43,7 @@ Motor de regras espaciais executado no próprio banco cruzando, hoje, três base
 
 A pauta de proteção de defensores ambientais e comunidades tradicionais tem massa crítica internacional após o caso Bruno Pereira e Dom Phillips. O recorte do projeto são as terras indígenas de todo o país — e os dados mostram que o problema não se resume à Amazônia: no período monitorado, o Cerrado concentra mais focos de calor que o bioma amazônico. A taxa histórica de queimadas em áreas protegidas do Amazonas justifica intervenção sistêmica: os dados públicos existem, mas ninguém os cruzou operacionalmente antes.
 
-Métricas verificadas (25/08/2026, queries em `docs/SPRINT4_LOG.md`):
+Métricas verificadas em 25/08/2026, por consulta direta ao banco:
 - 510 alertas ativos em 26/08/2026: 358 de convergência foco×TI — 269 críticos com fogo detectado DENTRO de terra indígena, em 50 TIs distintas — e 152 de reincidência por célula H3. Janelas distintas e declaradas: a regra de proximidade opera em 24 horas, a de reincidência em 30 dias
 - Cobertura: 664 terras indígenas da camada nacional da FUNAI (511 Regularizadas/Homologadas elegíveis para a regra de proximidade), 5.570 municípios
 - 146.060 focos do satélite de referência AQUA_M-T ingeridos, cobrindo 13 meses

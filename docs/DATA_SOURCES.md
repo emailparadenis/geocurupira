@@ -90,7 +90,7 @@ Alertas semanais de desmatamento (DETER) e polígonos consolidados anuais (PRODE
 | Cobertura | Amazônia Legal (DETER, PRODES) e Cerrado (PRODES) |
 | Licença | Livre |
 
-Rotina de ingestão marcada como pendente. Ver `CLAUDE.md` seção 8.
+Rotina de ingestão marcada como pendente.
 
 ## 5. IBGE, malha municipal
 
