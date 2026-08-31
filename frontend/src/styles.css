@@ -81,6 +81,8 @@
   --cyan-500: #21bab2;
   --gold: #e7d3b0;
   --green: #88c9a4;
+  /* Verde-floresta usado somente na linha/área de total do gráfico de série. */
+  --serie-verde: #4ade80;
   --purple: #c8adf3;
   --wine: #8f3541;
   --wine-claro: #c25062;
@@ -2212,6 +2214,45 @@
   flex: 0 0 300px;
 }
 
+/* Tile: mesma casca de vidro do resto do painel, só com topo de ícone. */
+.serie-tile-topo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.serie-tile-icone {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+
+/* Desktop: grade 2x2, o gráfico ocupando a linha inteira. */
+@media (min-width: 1050px) {
+  .serie-strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    overflow-x: visible;
+    scroll-snap-type: none;
+  }
+
+  .serie-card,
+  .serie-card--grafico {
+    flex: initial;
+    min-width: 0;
+  }
+
+  .serie-card--grafico {
+    grid-column: span 2;
+  }
+}
+
+
 .serie-num {
   font-size: 0.8125rem;
   line-height: 1.4;
@@ -2262,9 +2303,27 @@
 }
 
 .serie-linha--total {
-  stroke: var(--cyan);
+  stroke: var(--serie-verde);
   stroke-width: 2.2;
 }
+
+.serie-area {
+  stroke: none;
+}
+
+.serie-selo-caixa {
+  fill: rgba(2, 2, 2, 0.55);
+  stroke: var(--glass-border, rgba(255, 255, 255, 0.16));
+  stroke-width: 1;
+}
+
+.serie-selo-texto {
+  fill: var(--text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 
 .serie-linha--ti {
   stroke: var(--gold);
@@ -2288,6 +2347,18 @@
   /* viewBox 320 de largura escala para baixo: 13px aqui ≈ 11px em tela. */
   font-size: 13px;
 }
+
+.serie-grade {
+  stroke: var(--glass-border, rgba(255, 255, 255, 0.16));
+  stroke-width: 1;
+}
+
+.serie-eixo {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
 
 .serie-alvo {
   /* Alvo de hover apenas (aria-hidden): sem afordância de clique. */
@@ -2916,4 +2987,240 @@ text.serie-fan-in {
   font-size: 0.875rem;
   line-height: 1.5;
   color: var(--text-secondary);
+}
+
+/* ---------- Barra vertical persistente (desktop ≥1050px) ---------- */
+
+/* Sem barra, o conteúdo não recua. A variável é lida pelo top-left-stack. */
+:root {
+  --rail-largura: 0px;
+}
+
+.rail {
+  display: none;
+}
+
+@media (min-width: 1050px) {
+  :root {
+    --rail-largura: 220px;
+  }
+
+  :root[data-rail="recolhido"] {
+    --rail-largura: 64px;
+  }
+
+  .rail {
+    position: fixed;
+    z-index: 40;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--rail-largura);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 8px;
+    border-radius: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+    transition: width var(--dur-med, 420ms) var(--ease-out, ease);
+  }
+
+  .rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rail-marca {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary);
+    padding: 6px 10px 2px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .rail-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 auto;
+  }
+
+  .rail-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text-secondary);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast, 180ms) var(--ease-out, ease),
+      color var(--dur-fast, 180ms) var(--ease-out, ease);
+  }
+
+  .rail-item > svg {
+    flex: 0 0 auto;
+  }
+
+  .rail-item:hover {
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-primary);
+  }
+
+  .rail-item:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+
+  .rail-item--atual {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 2px 0 0 var(--cyan);
+  }
+
+  .rail-item--discreto {
+    color: var(--text-muted);
+  }
+
+  .rail-item-texto {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .rail-item-rotulo {
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rail-item-desc {
+    font-size: 0.6875rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rail-divisoria {
+    height: 1px;
+    margin: 8px 10px;
+    background: var(--glass-border, rgba(255, 255, 255, 0.12));
+  }
+
+  .rail-alternar {
+    flex: 0 0 auto;
+  }
+
+  /* Recolhida: só ícones, centralizados; o rótulo vive no title/aria-label. */
+  .rail--recolhido .rail-item {
+    justify-content: center;
+    padding: 8px;
+  }
+
+  .rail--recolhido .rail-item-texto {
+    display: none;
+  }
+
+  /* Nada fixo à esquerda pode ficar coberto pela barra. */
+  .top-left-stack {
+    left: calc(var(--rail-largura) + 12px);
+    width: min(760px, calc(100% - 472px - var(--rail-largura)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail {
+    transition: none;
+  }
+}
+
+/* ---------- Convite inicial ao sobrevoo (primeira visita ao mapa) ---------- */
+
+/* No celular fica ACIMA da altura recolhida do bottom sheet (30dvh). */
+.sobrevoo-banner {
+  position: absolute;
+  z-index: 25;
+  left: 8px;
+  right: 8px;
+  bottom: calc(30dvh + 12px);
+  max-width: 380px;
+  padding: 14px 16px;
+  border-radius: var(--radius-panel, 18px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  opacity: 0;
+  transition: opacity var(--dur-med, 420ms) var(--ease-out, ease);
+}
+
+.sobrevoo-banner--visivel {
+  opacity: 1;
+}
+
+.sobrevoo-banner-texto {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.sobrevoo-banner-acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sobrevoo-banner-acoes .btn-primary {
+  border: 0;
+  cursor: pointer;
+}
+
+.sobrevoo-banner-fechar {
+  margin-left: auto;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.sobrevoo-banner-fechar:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Desktop: canto inferior esquerdo, depois da barra lateral e acima da
+ * atribuição do mapa; a coluna direita (424px) segue livre. */
+@media (min-width: 1050px) {
+  .sobrevoo-banner {
+    left: calc(var(--rail-largura) + 16px);
+    right: auto;
+    bottom: 48px;
+    width: 360px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sobrevoo-banner {
+    transition: none;
+  }
 }

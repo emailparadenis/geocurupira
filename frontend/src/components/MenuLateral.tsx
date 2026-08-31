@@ -96,6 +96,10 @@ export function MenuLateral() {
     return () => document.removeEventListener("keydown", aoTeclar);
   }, [aberto]);
 
+  /* No desktop a navegação é a barra vertical persistente (BarraLateral,
+   * renderizada na raiz): o hambúrguer some para não duplicar o controle. */
+  if (desktop) return null;
+
   return (
     <>
       <button

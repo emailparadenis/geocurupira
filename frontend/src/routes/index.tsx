@@ -19,7 +19,9 @@ import { HeaderGlass } from "../components/HeaderGlass";
 import { AlertsPanel } from "../components/AlertsPanel";
 import { BasemapToggle } from "../components/BasemapToggle";
 import { SeriePainel } from "../components/SerieCards";
+import { EstatisticasPanel } from "../components/EstatisticasPanel";
 import { Sobrevoo } from "../components/Sobrevoo";
+import { SobrevooBannerInicial } from "../components/SobrevooBannerInicial";
 import type { Map as MaplibreMap } from "maplibre-gl";
 
 
@@ -76,6 +78,8 @@ function MapPage() {
     estatisticasAberto,
     abrirAlertas,
     abrirEstatisticas,
+    fecharAlertas,
+    fecharEstatisticas,
   } = usePainel();
 
   /* No desktop a barra lateral de alertas é permanente — não há como ocultá-la
@@ -108,14 +112,16 @@ function MapPage() {
       const hash = window.location.hash;
       if (hash === "#alertas") {
         abrirAlertas();
+        fecharEstatisticas();
       } else if (hash === "#estatisticas") {
         abrirEstatisticas();
+        fecharAlertas();
       }
     };
     aplicarHash();
     window.addEventListener("hashchange", aplicarHash);
     return () => window.removeEventListener("hashchange", aplicarHash);
-  }, [abrirAlertas, abrirEstatisticas]);
+  }, [abrirAlertas, abrirEstatisticas, fecharAlertas, fecharEstatisticas]);
 
   // Filtros válidos aplicados no servidor (querystring PostgREST).
   const filtros = useMemo(() => {
@@ -187,10 +193,11 @@ function MapPage() {
       <div className="top-left-stack">
         <HeaderGlass dias={filtros.dias} />
         <BasemapToggle camada={camada} onTrocar={setCamada} />
-        {estatisticasAberto && <SeriePainel visivel />}
+        {/* No desktop as estatísticas moram na coluna direita; aqui só no celular. */}
+        {!desktop && estatisticasAberto && <SeriePainel visivel />}
       </div>
 
-      {(alertasAberto || desktop) && (
+      {alertasAberto && (
         <AlertsPanel
           visivel
           alertas={alertas}
@@ -207,6 +214,15 @@ function MapPage() {
           onSelecionar={setSelecionado}
         />
       )}
+
+      {desktop && estatisticasAberto && <EstatisticasPanel />}
+
+      <SobrevooBannerInicial
+        onIniciar={() => setSobrevooAtivo(true)}
+        bloqueado={sobrevooAtivo || busca.tour === 1}
+      />
+
+
     </main>
   );
 }

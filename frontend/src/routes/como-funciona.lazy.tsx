@@ -372,9 +372,10 @@ function ComoFuncionaPage() {
             </li>
             <li>
               <p>
-                <strong>Mapas de base:</strong> &quot;© OpenStreetMap
-                contributors © CARTO&quot; (modo escuro) e imagens de satélite
-                NASA EOSDIS GIBS (domínio público).
+                <strong>Mapas de base:</strong> OpenFreeMap (dados ©
+                OpenStreetMap contributors, tiles vetoriais sem chave) no modo
+                cartográfico e imagens de satélite NASA EOSDIS GIBS (domínio
+                público).
               </p>
             </li>
           </ul>

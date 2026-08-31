@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type {
+  AttributionControl,
   GeoJSONSource,
   Map as MaplibreMap,
   MapLayerMouseEvent,
@@ -13,33 +14,12 @@ import type { Alerta, CamadaBase, TerraIndigenaMapa } from "../lib/alertas";
 
 /**
  * Camadas base (nenhuma exige token proprietário):
- * - "mapa": raster escuro CARTO Dark Matter — "© OpenStreetMap contributors © CARTO"
+ * - "mapa": estilo vetorial escuro do OpenFreeMap — sem chave, sem registro,
+ *   sem cookie. Atribuição "© OpenStreetMap contributors © OpenFreeMap".
+ *   O estilo é completo (glyphs e sprite próprios, relevo ne2_shaded embutido).
  * - "satelite": mosaico diário NASA EOSDIS GIBS (domínio público)
  */
-const BASE_STYLE: StyleSpecification = {
-  version: 8,
-  name: "guardioes-dark-base",
-  /*
-   * Glifos servidos localmente (public/fonts/glyphs): os rótulos vetoriais do
-   * painel são só as contagens dos clusters (dígitos), cobertas pelo range
-   * 0-255. Nada de depender do endpoint de demonstração do MapLibre.
-   */
-  glyphs: "/fonts/glyphs/{fontstack}/{range}.pbf",
-  sources: {
-    "carto-dark": {
-      type: "raster",
-      tiles: [
-        "https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
-        "https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
-        "https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
-        "https://d.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
-      ],
-      tileSize: 256,
-      attribution: "© OpenStreetMap contributors © CARTO",
-    },
-  },
-  layers: [{ id: "carto-dark", type: "raster", source: "carto-dark" }],
-};
+const ESTILO_MAPA = "https://tiles.openfreemap.org/styles/dark";
 
 /**
  * Enquadramento inicial na Amazônia (maior concentração de alertas). Os dados
@@ -104,13 +84,18 @@ function estiloSatelite(): StyleSpecification {
   };
 }
 
-function estiloDe(camada: CamadaBase): StyleSpecification {
-  return camada === "satelite" ? estiloSatelite() : BASE_STYLE;
+function estiloDe(camada: CamadaBase): StyleSpecification | string {
+  return camada === "satelite" ? estiloSatelite() : ESTILO_MAPA;
 }
 
-/* Glifos servidos localmente (public/fonts/glyphs) em todos os estilos. */
-function fonteDe(_camada: CamadaBase): string[] {
-  return ["Open Sans Regular"];
+/*
+ * O campo `glyphs` é global por estilo. No estilo do OpenFreeMap ele aponta
+ * para os fontstacks Noto Sans do próprio serviço — "Open Sans Regular" não
+ * existe lá e os rótulos sumiriam em silêncio. No satélite o estilo é nosso,
+ * com os glifos auto-hospedados (public/fonts/glyphs).
+ */
+function fonteDe(camada: CamadaBase): string[] {
+  return camada === "satelite" ? ["Open Sans Regular"] : ["Noto Sans Regular"];
 }
 
 /*
@@ -130,12 +115,7 @@ type ChaveForma = keyof typeof FORMAS;
 
 const ICONE_PREFIXO = "alerta-forma-";
 
-function desenharForma(
-  ctx: CanvasRenderingContext2D,
-  forma: string,
-  c: number,
-  r: number,
-): void {
+function desenharForma(ctx: CanvasRenderingContext2D, forma: string, c: number, r: number): void {
   ctx.beginPath();
   if (forma === "circulo") {
     ctx.arc(c, c, r, 0, Math.PI * 2);
@@ -213,8 +193,6 @@ const EXPR_ICONE: unknown[] = [
   `${ICONE_PREFIXO}BAIXA`,
 ];
 
-
-
 function reduzMovimento(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -225,8 +203,7 @@ function easeOutMapa(t: number): number {
   // Como x1 e x2 são iguais por definição, a derivada se reduz a 3*(1-u)^2*0.2 + 3*u^2*0.8.
   let u = t;
   for (let i = 0; i < 5; i += 1) {
-    const x =
-      3 * (1 - u) * (1 - u) * u * 0.2 + 3 * (1 - u) * u * u * 0.2 + u * u * u;
+    const x = 3 * (1 - u) * (1 - u) * u * 0.2 + 3 * (1 - u) * u * u * 0.2 + u * u * u;
     const dx = 3 * (1 - u) * (1 - u) * 0.2 + 3 * u * u * (1 - 0.2);
     if (Math.abs(dx) < 1e-6) break;
     u -= (x - t) / dx;
@@ -295,15 +272,25 @@ function limparCamadasDeDados(map: MaplibreMap): void {
  * isStyleLoaded() — nesse momento addSource lança "Style is not done loading".
  */
 function aoEstiloPronto(map: MaplibreMap, acao: () => void): void {
+  let feito = false;
   const tentar = () => {
+    if (feito) return;
     if (!map.isStyleLoaded()) {
+      /*
+       * "idle" pode nunca chegar enquanto o estilo vetorial ainda busca
+       * tiles; por isso a nova tentativa também é agendada por tempo.
+       */
       map.once("idle", tentar);
+      window.setTimeout(tentar, 120);
       return;
     }
+    feito = true;
     acao();
   };
   tentar();
 }
+
+
 
 /*
  * (Re)cria as camadas de dados sobre o estilo base atual. Chamada no primeiro
@@ -312,11 +299,7 @@ function aoEstiloPronto(map: MaplibreMap, acao: () => void): void {
  * se algo falhar no meio — assim uma falha nunca trava remontagens futuras.
  * Devolve true quando a montagem concluiu.
  */
-function montarCamadasDeDados(
-  map: MaplibreMap,
-  camada: CamadaBase,
-  dados: DadosCamadas,
-): boolean {
+function montarCamadasDeDados(map: MaplibreMap, camada: CamadaBase, dados: DadosCamadas): boolean {
   const cor = paletaDe(camada);
   const satelite = camada === "satelite";
   try {
@@ -341,8 +324,6 @@ function montar(
   camada: CamadaBase,
   dados: DadosCamadas,
 ): void {
-
-
   map.addSource("tis", {
     type: "geojson",
     data: dados.tis ? tisParaGeoJSON(dados.tis) : VAZIO,
@@ -489,6 +470,8 @@ export function MapView({
   const prontoRef = useRef(false);
   const popupRef = useRef<Popup | null>(null);
   const camadaAtualRef = useRef<CamadaBase>(camada);
+  const atribuicaoRef = useRef<AttributionControl | null>(null);
+  const maplibreRef = useRef<typeof import("maplibre-gl") | null>(null);
 
   /* Refs sempre atuais para os listeners registrados uma única vez. */
   const alertasRef = useRef(alertas);
@@ -511,6 +494,7 @@ export function MapView({
     void (async () => {
       // Importação dinâmica: o MapLibre só roda no navegador.
       const maplibregl = await import("maplibre-gl");
+      maplibreRef.current = maplibregl;
       if (cancelled || !containerRef.current) return;
 
       map = new maplibregl.Map({
@@ -528,24 +512,23 @@ export function MapView({
         (window as unknown as Record<string, unknown>)["__mapaGuardiao"] = map;
       }
 
-      map.addControl(
-        new maplibregl.NavigationControl({ visualizePitch: false }),
-        "top-right",
-      );
-      map.addControl(
-        new maplibregl.ScaleControl({ unit: "metric" }),
-        "bottom-left",
-      );
+      map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), "top-right");
+      map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
       // Atribuição sempre visível, empilhada no canto inferior esquerdo.
-      map.addControl(
-        new maplibregl.AttributionControl({ compact: false }),
-        "bottom-left",
-      );
+      // No modo "mapa" a atribuição do OpenFreeMap é declarada aqui; no
+      // satélite ela vem da própria fonte GIBS.
+      atribuicaoRef.current = new maplibregl.AttributionControl({
+        compact: false,
+        customAttribution:
+          camadaAtualRef.current === "satelite"
+            ? []
+            : ["© OpenStreetMap contributors © OpenFreeMap"],
+      });
+      map.addControl(atribuicaoRef.current, "bottom-left");
 
       // Rótulos acessíveis em pt-BR para os controles nativos do MapLibre.
       const rotular = (seletor: string, rotulo: string, titulo?: string) => {
-        const botao =
-          containerRef.current?.querySelector<HTMLButtonElement>(seletor);
+        const botao = containerRef.current?.querySelector<HTMLButtonElement>(seletor);
         if (!botao) return;
         botao.setAttribute("aria-label", rotulo);
         if (titulo) botao.setAttribute("title", titulo);
@@ -553,29 +536,21 @@ export function MapView({
       rotular(".maplibregl-ctrl-zoom-in", "Aproximar o mapa", "Aproximar");
       rotular(".maplibregl-ctrl-zoom-out", "Afastar o mapa", "Afastar");
       rotular(".maplibregl-ctrl-compass", "Reorientar o mapa para o norte");
-      rotular(
-        ".maplibregl-ctrl-attrib-button",
-        "Informações sobre as fontes do mapa",
-      );
+      rotular(".maplibregl-ctrl-attrib-button", "Informações sobre as fontes do mapa");
 
       map.on("load", () => {
         if (!map) return;
         const alvo = map;
         aoEstiloPronto(alvo, () => {
-          prontoRef.current = montarCamadasDeDados(
-            alvo,
-            camadaAtualRef.current,
-            {
-              alertas: alertasRef.current,
-              tis: tisRef.current,
-              selecionadoId: selecionadoRef.current?.id ?? "",
-              sobrevooId: sobrevooIdRef.current ?? "",
-            },
-          );
+          prontoRef.current = montarCamadasDeDados(alvo, camadaAtualRef.current, {
+            alertas: alertasRef.current,
+            tis: tisRef.current,
+            selecionadoId: selecionadoRef.current?.id ?? "",
+            sobrevooId: sobrevooIdRef.current ?? "",
+          });
           onMapaProntoRef.current?.(alvo);
         });
       });
-
 
       // Clique num ponto abre a ficha do alerta correspondente.
       map.on("click", "alertas-pontos", (evento: MapLayerMouseEvent) => {
@@ -594,8 +569,7 @@ export function MapView({
           if (clusterId == null) return;
           const fonte = map.getSource("alertas") as GeoJSONSource;
           const zoom = await fonte.getClusterExpansionZoom(clusterId);
-          const centro = (feicao.geometry as Point)
-            .coordinates as [number, number];
+          const centro = (feicao.geometry as Point).coordinates as [number, number];
           if (reduzMovimento()) map.jumpTo({ center: centro, zoom });
           else map.easeTo({ center: centro, zoom, easing: easeOutMapa });
         })();
@@ -641,11 +615,7 @@ export function MapView({
         botaoFechar?.setAttribute("title", "Fechar");
       });
 
-      for (const camadaInterativa of [
-        "alertas-pontos",
-        "alertas-clusters",
-        "tis-fill",
-      ]) {
+      for (const camadaInterativa of ["alertas-pontos", "alertas-clusters", "tis-fill"]) {
         map.on("mouseenter", camadaInterativa, () => {
           if (map) map.getCanvas().style.cursor = "pointer";
         });
@@ -670,22 +640,18 @@ export function MapView({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !prontoRef.current) return;
-    (map.getSource("alertas") as GeoJSONSource | undefined)?.setData(
-      alertasParaGeoJSON(alertas),
-    );
+    (map.getSource("alertas") as GeoJSONSource | undefined)?.setData(alertasParaGeoJSON(alertas));
   }, [alertas]);
 
   // Atualiza o overlay de TIs quando a consulta conclui (uma única vez).
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !prontoRef.current || !tis) return;
-    (map.getSource("tis") as GeoJSONSource | undefined)?.setData(
-      tisParaGeoJSON(tis),
-    );
+    (map.getSource("tis") as GeoJSONSource | undefined)?.setData(tisParaGeoJSON(tis));
   }, [tis]);
 
   /*
-   * Troca de camada base (CARTO escuro ↔ NASA GIBS).
+   * Troca de camada base (OpenFreeMap escuro ↔ NASA GIBS).
    * A nova camada sobe com opacidade 0 e é revelada por um crossfade de
    * --dur-ui; sob prefers-reduced-motion a troca é corte seco.
    */
@@ -703,15 +669,36 @@ export function MapView({
       veu.classList.add("map-veu--ativo");
     }
 
+    /* Atribuição correta por camada: o controle não aceita troca em voo. */
+    const maplibregl = maplibreRef.current;
+    if (maplibregl) {
+      if (atribuicaoRef.current) map.removeControl(atribuicaoRef.current);
+      atribuicaoRef.current = new maplibregl.AttributionControl({
+        compact: false,
+        customAttribution:
+          camada === "satelite" ? [] : ["© OpenStreetMap contributors © OpenFreeMap"],
+      });
+      map.addControl(atribuicaoRef.current, "bottom-left");
+    }
+
     map.setStyle(estiloDe(camada));
-    aoEstiloPronto(map, () => {
-      prontoRef.current = montarCamadasDeDados(map, camada, {
-        alertas: alertasRef.current,
-        tis: tisRef.current,
-        selecionadoId: selecionadoRef.current?.id ?? "",
-        sobrevooId: sobrevooIdRef.current ?? "",
+
+    /*
+     * Esperar o "styledata" do NOVO estilo: logo após setStyle o
+     * isStyleLoaded() ainda responde pelo estilo antigo, e montar naquele
+     * instante faria as sobreposições serem descartadas pela troca.
+     */
+    map.once("styledata", () => {
+      aoEstiloPronto(map, () => {
+        prontoRef.current = montarCamadasDeDados(map, camada, {
+          alertas: alertasRef.current,
+          tis: tisRef.current,
+          selecionadoId: selecionadoRef.current?.id ?? "",
+          sobrevooId: sobrevooIdRef.current ?? "",
+        });
       });
     });
+
   }, [camada]);
 
   /* Anel ciano do sobrevoo: só troca o filtro, sem remontar o mapa. */
@@ -721,17 +708,12 @@ export function MapView({
     map.setFilter("alerta-sobrevoo", ["==", ["get", "id"], sobrevooId ?? ""]);
   }, [sobrevooId]);
 
-
   // Seleção: destaca o ponto no mapa e centraliza (flyTo; jumpTo se o
   // usuário prefere movimento reduzido).
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !prontoRef.current) return;
-    map.setFilter("alerta-selecionado", [
-      "==",
-      ["get", "id"],
-      selecionado?.id ?? "",
-    ]);
+    map.setFilter("alerta-selecionado", ["==", ["get", "id"], selecionado?.id ?? ""]);
     if (selecionado?.geom) {
       const centro = selecionado.geom.coordinates as [number, number];
       const zoomAlvo = Math.max(map.getZoom(), 7);
@@ -756,11 +738,8 @@ export function MapView({
         aria-label={`Mapa do Brasil com alertas e terras indígenas. ${alertas.length} alertas visíveis. Cada alerta é marcado por forma e cor: triângulo vinho para prioridade crítica, círculo dourado para alta, losango ciano para média e quadrado verde para baixa. A mesma informação está disponível na lista de alertas.`}
       />
 
-
-
       {/* Véu do crossfade entre camadas base — puramente decorativo. */}
       <div ref={veuRef} className="map-veu" aria-hidden="true" />
     </div>
-
   );
 }

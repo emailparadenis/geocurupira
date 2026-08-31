@@ -47,9 +47,14 @@ LINKS = [
     ("NASA GIBS — mosaico de satélite (tile real)",
      "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/"
      "default/2026-08-23/GoogleMapsCompatible_Level9/6/30/22.jpg"),
-    ("CARTO Dark Matter (tile real)", "https://a.basemaps.cartocdn.com/dark_all/6/22/30.png"),
-    # OpenFreeMap Positron saiu com o modo claro (25/08/2026): o painel não
-    # consome mais esse endpoint, e testar fonte não usada mede o que não existe.
+    # CARTO saiu em 27/08/2026: os endpoints basemaps.cartocdn.com passaram a
+    # exigir API key (tiles vinham com marca d'água "API KEY REQUIRED" em
+    # produção). A camada cartográfica agora é o estilo dark do OpenFreeMap —
+    # vetorial, sem chave, sem registro. O Positron dele tinha saído com o modo
+    # claro em 25/08; o projeto volta ao provedor por outra porta, e desta vez
+    # o teste cobre o estilo E um tile real da fonte vetorial.
+    ("OpenFreeMap — estilo dark (JSON)", "https://tiles.openfreemap.org/styles/dark"),
+    ("OpenFreeMap — tile vetorial (real)", "https://tiles.openfreemap.org/planet"),
 ]
 
 resultados = []

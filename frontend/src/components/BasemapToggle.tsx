@@ -15,16 +15,12 @@ const OPCOES: Array<{ id: CamadaBase; rotulo: string; descricao: string }> = [
     rotulo: "Satélite",
     descricao: "Imagens de satélite (NASA EOSDIS GIBS)",
   },
-  { id: "mapa", rotulo: "Mapa", descricao: "Mapa cartográfico escuro (CARTO)" },
+  { id: "mapa", rotulo: "Mapa", descricao: "Mapa cartográfico escuro (OpenFreeMap)" },
 ];
 
 export function BasemapToggle({ camada, onTrocar }: BasemapToggleProps) {
   return (
-    <div
-      className="glass basemap-toggle"
-      role="group"
-      aria-label="Camada base do mapa"
-    >
+    <div className="glass basemap-toggle" role="group" aria-label="Camada base do mapa">
       {OPCOES.map((opcao) => (
         <button
           key={opcao.id}

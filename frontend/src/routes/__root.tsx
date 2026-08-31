@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { aplicarCamada, lerCamada } from "../lib/camada";
 import { PainelProvider } from "../lib/painel-context";
+import { BarraLateral } from "../components/BarraLateral";
 
 function NotFoundComponent() {
   return (
@@ -135,6 +136,9 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <PainelProvider>
+        {/* Barra vertical do desktop (≥1050px): existe uma única vez, fora das
+         * rotas, para não duplicar o controle nem depender do cabeçalho. */}
+        <BarraLateral />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
       </PainelProvider>

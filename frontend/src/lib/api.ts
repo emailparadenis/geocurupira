@@ -105,6 +105,9 @@ function queryDeAlertas(filtros: FiltrosAlerta): string {
     order: "criado_em.desc",
     limit: "100",
   });
+  // Só alertas emitidos pelo motor em tempo real; RETROSPECTIVA é acervo
+  // reconstruído hoje e apareceria como corrente.
+  params.set("origem", "eq.TEMPO_REAL");
   if (filtros.uf) params.set("uf", `eq.${filtros.uf}`);
   if (filtros.prioridade)
     params.set("prioridade", `eq.${filtros.prioridade}`);
@@ -184,7 +187,7 @@ export function contagemQueryOptions(
   return queryOptions({
     queryKey: ["contagem", prioridade, dias] as const,
     queryFn: () => {
-      let caminho = `/alerta_gerado?prioridade=eq.${prioridade}`;
+      let caminho = `/alerta_gerado?prioridade=eq.${prioridade}&origem=eq.TEMPO_REAL`;
       if (dias > 0) {
         const desde = new Date(Date.now() - dias * 24 * 60 * 60 * 1000);
         caminho += `&criado_em=gte.${desde.toISOString()}`;
