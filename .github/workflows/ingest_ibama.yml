@@ -1,3 +1,7 @@
+# Nota de operação: o GitHub só registra uma workflow quando o arquivo é
+# alterado num push. As três ingestões subiram no push inicial de 31/08/2026,
+# enquanto o repositório ainda era provisionado, e ficaram invisíveis para o
+# Actions até este toque. Se um dia uma workflow nova não aparecer, é isto.
 name: Ingestão IBAMA (autos de infração)
 
 on:
