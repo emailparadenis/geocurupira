@@ -64,3 +64,17 @@ frontend/.nitro/
 frontend/.tanstack/
 frontend/.vite/
 frontend/src/routeTree.gen.ts
+
+# Mídias de trabalho pesadas (31/08/2026). Vídeo 4K e fotos de banco de imagem
+# usados para composição visual: 70 MB que nenhum build consome e que todo
+# clone pagaria. Ficam no disco, fora do repositório. `midias/marca/` e
+# `modelo_layout.mp4` continuam versionados — são ativos do produto e já estão
+# no histórico.
+midias/1648493_Amazonas_Amazon_River_3840x2160.mp4
+midias/aerial-sunset-view-amazon-rainforest-brazil.jpg
+midias/river-forest-with-heart-shaped-island-middle-nature-background-ai.jpg
+
+# PDFs de referência: edital, página do concurso e o FORMULÁRIO DE INSCRIÇÃO
+# impresso do navegador. O formulário pode conter dado pessoal do autor, e
+# repositório público não tem desfazer. O edital é citado por norma e link.
+docs/*.pdf

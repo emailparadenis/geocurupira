@@ -6,7 +6,7 @@ Ordem de execução recomendada. Cada item tem a ação em uma linha; detalhe ab
 | # | Ação em uma linha | Tempo | Destrava |
 | --- | --- | --- | --- |
 | 1 | Criar repositório GitHub e dar push da branch | 10 min | Ingestão 3/3h, replicabilidade, sync Lovable |
-| 2 | Ativar encaminhamento de email no name.com para contato@ | 5 min | Caixa humana, LGPD, DMARC, VAPID |
+| 2 | ~~Ativar encaminhamento de email no name.com para contato@~~ — **CONCLUÍDO 31/08** | 5 min | Caixa humana, LGPD, DMARC, VAPID |
 | 3 | Criar conta Resend, adicionar domínio, colar 3 registros DNS | 15 min | Envio de alertas (ADR-001) |
 | 4 | Colar registro DMARC no DNS (pronto abaixo) | 2 min | Reputação de entrega |
 | 5 | Gravar RESEND_API_KEY no Vault do Supabase (SQL pronto) | 3 min | Sender sai do modo simulação |
@@ -29,19 +29,30 @@ alertas de proximidade congelam (medido em 26/08: a regra de 24h fica sem dado).
 4. Depois: Lovable → GitHub → Connect (sync bidirecional do frontend, pré-requisito
    A1 do sprint para trabalho frontend em disco).
 
-## 2. Caixa contato@geocurupira.org
+## 2. Caixa contato@geocurupira.org — CONCLUÍDO 2026-08-31
 
-O domínio raiz **não tem MX** (verificado 2026-08-27 00h UTC): `contato@` hoje não
-recebe nada, e o bloco LGPD promete resposta em 15 dias.
+O domínio raiz **não tinha MX** (verificado 2026-08-27 00h UTC). Correção
+real: o domínio é gerenciado pela conta do Lovable no name.com (nameservers
+`ns[1-4].name.com`, não uma conta pessoal), e esse painel só expõe registros
+DNS crus — sem o recurso nativo "Email Forwarding" do name.com. Caminho usado:
 
-1. Painel name.com → domínio geocurupira.org → **Email Forwarding** →
-   criar `contato@geocurupira.org` → encaminhar para a caixa pessoal.
-   (O name.com adiciona os MX sozinho.)
-2. Conferir: `nslookup -type=MX geocurupira.org 8.8.8.8` deve listar servidores.
-3. `.env` local: `VAPID_SUBJECT=mailto:contato@geocurupira.org` (1 linha).
+1. Conta gratuita no **ImprovMX** (https://improvmx.com), domínio
+   `geocurupira.org` cadastrado, alias `contato` → Gmail pessoal.
+2. Registros colados em Lovable → editor do projeto → Settings → Domains →
+   geocurupira.org → Manage domain → DNS records:
+   - `MX @ mx1.improvmx.com` prioridade 10
+   - `MX @ mx2.improvmx.com` prioridade 20
+   - `TXT @ v=spf1 include:spf.improvmx.com ~all`
+3. Verificado por `nslookup -type=MX` e `-type=TXT geocurupira.org 8.8.8.8`
+   (propagado) e pelo próprio ImprovMX: domínio "Active", MX e SPF com check
+   verde em 2026-08-31.
+4. **Ainda pendente, manual**: `.env` local — acrescentar
+   `VAPID_SUBJECT=mailto:contato@geocurupira.org` (1 linha; fora do alcance
+   desta sessão, que não edita `.env`).
 
-Nota: encaminhamento só recebe. Para RESPONDER como contato@ (LGPD), usar
-"Enviar como" do Gmail via SMTP do Resend, ou caixa real (Zoho gratuito).
+Nota: ImprovMX só recebe e encaminha. Para RESPONDER como contato@ (exigido
+pelo bloco LGPD), usar "Enviar como" do Gmail via SMTP do Resend depois que o
+item 3 (Resend) estiver ativo, ou assinar o plano pago do ImprovMX (SMTP).
 
 ## 3. Resend (envio de alertas — ADR-001)
 
