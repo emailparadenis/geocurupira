@@ -103,3 +103,32 @@ enquanto o marcador nunca receberia nada.
 **Consequência.** A pendência de RECEBIMENTO continua real até o #2: o
 endereço está prometido no formulário e precisa de MX. Por isso o #2 subiu de
 prioridade na lista.
+
+## ADR-009 — O recorte é o Brasil inteiro, não a Amazônia Legal
+
+**Contexto.** A ação 2 do `RELATORIO_RETROSPECTIVA.md` deixou a escolha aberta:
+sete das dez TIs mais atingidas da retrospectiva são de Cerrado (Araguaia com
+1.698 pares, Parabubure, Areões, Kraolândia, Bacurizinho). O `CLAUDE.md` já
+assumia recorte nacional; o `README.md` ainda prometia "foco na Amazônia Legal
+e no Cerrado". As views da 0032 foram feitas sem filtro geográfico justamente
+para manter a decisão reversível.
+
+**Decisão do Denis, 31/08/2026: Brasil.** Cobertura nacional, todos os biomas,
+sem máscara geográfica em nenhuma camada do produto.
+
+**Consequências.**
+
+- Nenhuma migração muda: as views já são nacionais. A decisão é de texto e de
+  promessa, não de dado.
+- O `README.md` passa a declarar recorte nacional na primeira linha.
+- Segue valendo a proibição de §9: nenhum rótulo diz "Amazônia Legal" para
+  descrever o conjunto de dados. Onde o termo aparece, é fato sobre a cobertura
+  do DETER/PRODES (`DATA_SOURCES.md`) ou sobre o enquadramento inicial do mapa
+  (`MapView.tsx`), não sobre o escopo.
+- O enquadramento inicial do mapa na Amazônia permanece: é onde há mais alertas
+  em tempo real, e o painel já declara que isso é enquadramento, não escopo.
+
+**Alternativa descartada.** Filtrar por Amazônia Legal. Descartada porque
+jogaria fora 60% dos focos e a maioria das TIs mais atingidas — e porque não
+existe máscara oficial ingerida: recortar por 9 UFs inteiras não é a Amazônia
+Legal (MA e TO entram só parcialmente), erro já registrado no `SPRINT4_LOG.md`.

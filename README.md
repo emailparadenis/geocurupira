@@ -1,6 +1,6 @@
 # GeoCurupira, o guardião da floresta
 
-Plataforma de reúso de dados abertos federais para proteção de comunidades tradicionais e defensores ambientais, com foco na Amazônia Legal e no Cerrado. A base de focos de calor é nacional; os alertas priorizam terras indígenas. Painel público: https://geocurupira.org
+Plataforma de reúso de dados abertos federais para proteção de comunidades tradicionais e defensores ambientais em todo o território nacional, em todos os biomas. A base de focos de calor é nacional — no período monitorado o Cerrado concentra mais focos que a Amazônia — e os alertas priorizam terras indígenas. Painel público: https://geocurupira.org
 
 Inscrição no 2º Concurso de Reúso de Dados Abertos da Controladoria-Geral da União (Edital CGU nº 46/2026).
 
