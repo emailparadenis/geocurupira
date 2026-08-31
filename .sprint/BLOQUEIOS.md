@@ -5,29 +5,46 @@ Ordem de execução recomendada. Cada item tem a ação em uma linha; detalhe ab
 
 | # | Ação em uma linha | Tempo | Destrava |
 | --- | --- | --- | --- |
-| 1 | Criar repositório GitHub e dar push da branch | 10 min | Ingestão 3/3h, replicabilidade, sync Lovable |
+| 1 | ~~Criar repositório GitHub e dar push da branch~~ — **CONCLUÍDO 31/08** | 10 min | Ingestão 3/3h **rodando e provada**; falta só o Connect do Lovable |
 | 2 | ~~Ativar encaminhamento de email no name.com para contato@~~ — **CONCLUÍDO 31/08** | 5 min | Caixa humana, LGPD, DMARC, VAPID |
 | 3 | Criar conta Resend, adicionar domínio, colar 3 registros DNS | 15 min | Envio de alertas (ADR-001) |
 | 4 | Colar registro DMARC no DNS (pronto abaixo) | 2 min | Reputação de entrega |
 | 5 | Gravar RESEND_API_KEY no Vault do Supabase (SQL pronto) | 3 min | Sender sai do modo simulação |
-| 6 | Gerar sb_secret key no painel Supabase | 5 min | Bloco 0.3 (código já aceita, com fallback) |
+| 6 | ~~Gerar sb_secret key no painel Supabase~~ — **CONCLUÍDO 31/08** | 5 min | `geocurupira_etl` criada e em uso no Actions |
 | 7 | Cadastro do caso de reúso no dados.gov.br | 30 min | ADMISSIBILIDADE (4.1.2) — eliminatório |
-| 8 | Rotacionar a service_role key legada | 5 min | Item 10 do backlog (após #6 em uso) |
+| 8 | Rotacionar a service_role key legada — **NÃO fazer sem inventário** | ? | Ver ressalva reescrita na seção 8 |
 
 ---
 
-## 1. GitHub
+## 1. GitHub — CONCLUÍDO 2026-08-31
 
-O `ingest_inpe.yml` roda de 3 em 3 horas **somente** no GitHub. Sem remoto, os
-alertas de proximidade congelam (medido em 26/08: a regra de 24h fica sem dado).
+Repositório público: **https://github.com/emailparadenis/geocurupira**
 
-1. Criar repositório (público fecha replicabilidade do edital; privado também
-   destrava a ingestão).
-2. `git remote add origin <url> && git push -u origin master sprint-05-geocurupira`
-3. GitHub → Settings → Secrets → Actions: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
-   (trocar por `SUPABASE_SECRET_KEY` após o item 6).
-4. Depois: Lovable → GitHub → Connect (sync bidirecional do frontend, pré-requisito
-   A1 do sprint para trabalho frontend em disco).
+Feito nesta data: repositório criado por `gh repo create geocurupira --public`,
+push de `master` e de `sprint-05-geocurupira`, secrets `SUPABASE_SECRET_KEY`
+(chave com escopo `geocurupira_etl`, item 6) e `SUPABASE_URL` cadastrados, e a
+ingestão do INPE **disparada e verificada por escrita real no banco**.
+
+`FUNAI_WFS_URL` e `FUNAI_WFS_TYPENAME` **não** precisam de secret: os dois têm
+default no código (`scripts/ingest_funai.py:38-39`).
+
+### Armadilha custosa, para não se repetir
+
+**O GitHub só registra uma workflow quando o arquivo é alterado num push.** As
+três ingestões subiram no push inicial, enquanto o repositório ainda era
+provisionado, e ficaram invisíveis para o Actions: a API listava apenas a
+workflow do Dependabot, e `gh workflow run` devolvia 404. Um commit vazio **não**
+resolve — não toca nos arquivos. O diagnóstico decisivo foi por controle: uma
+workflow mínima (`ping.yml`) pushada depois registrou em 15 segundos, o que
+descartou YAML, encoding e permissão de uma vez. A correção foi acrescentar um
+comentário no topo dos três arquivos e pushar; registraram em 15 segundos.
+
+A nota ficou gravada no topo de cada workflow, onde quem for mexer vai ler.
+
+### Falta ainda
+
+Lovable → GitHub → Connect, para o espelho do frontend parar de depender de
+sincronização manual.
 
 ## 2. Caixa contato@geocurupira.org — CONCLUÍDO 2026-08-31
 
@@ -100,23 +117,41 @@ E como secret da Edge Function (CLI): `supabase secrets set RESEND_API_KEY=<A_CH
 o sender opera em modo simulação (registra em `notificacao`, não envia) — e isso
 é coberto por teste.
 
-## 6. Chave com escopo (sb_secret)
+## 6. Chave com escopo (sb_secret) — CONCLUÍDO 2026-08-31
 
-Painel Supabase → Settings → API → **Secret keys** → criar chave nova (nome
-`geocurupira-etl`). Atualizar `.env` local (`SUPABASE_SECRET_KEY=sb_secret_...`)
-e o GitHub Secret. O código (Bloco 0.3) prefere `SUPABASE_SECRET_KEY` e cai para
-`SUPABASE_SERVICE_ROLE_KEY` se ausente — nada quebra na transição.
+Criada no painel Supabase com o nome **`geocurupira_etl`** (o campo não aceita
+hífen: só minúsculas, dígitos e underline) e cadastrada como GitHub Secret
+`SUPABASE_SECRET_KEY`. Em uso e provada: a ingestão de 31/08 gravou 918 focos
+por ela.
+
+**Ainda pendente, manual:** o `.env` local segue sem `SUPABASE_SECRET_KEY` — as
+execuções em disco continuam usando a `SUPABASE_SERVICE_ROLE_KEY` legada. O
+código prefere a com escopo e cai para a legada, então nada quebra; mas
+enquanto o `.env` não receber a linha, a rotação do item 8 derruba a operação
+local.
 
 ## 7. dados.gov.br — ELIMINATÓRIO
 
 Item 6.3 do edital. Texto de submissão pronto em `.sprint/SUBMISSAO_DADOS_GOV.md`
 (Bloco 6), já com o nome GeoCurupira. Sem este cadastro a inscrição não é admitida.
 
-## 8. Rotação da chave legada
+## 8. Rotação da chave legada — NÃO fazer sem inventário
 
-Após o item 6 estar em uso nos dois lugares (local + GitHub), painel Supabase →
-Settings → API → Reset da service_role legada (ela transitou pela área de
-transferência em 25/08).
+Ressalva reescrita em 31/08, corrigindo a instrução original desta lista, que
+tratava a rotação como um reset de 5 minutos. **Não é.**
+
+O projeto Supabase `ordemcronologica` é **compartilhado** com outra aplicação, e
+o `.env` local é compartilhado entre projetos do Denis. Resetar a `service_role`
+legada derruba, sem aviso, qualquer consumidor dela fora do GeoCurupira.
+
+Antes de rotacionar:
+
+1. Levantar o que ainda usa a chave legada (o outro app, jobs, scripts locais).
+2. Pôr `SUPABASE_SECRET_KEY=sb_secret_...` no `.env` local (item 6).
+3. Só então resetar, com o plano de atualizar cada consumidor identificado.
+
+O GitHub Actions **já não depende** da legada: o secret cadastrado é o da chave
+com escopo, e o `SUPABASE_SERVICE_ROLE_KEY` das workflows chega vazio ao runner.
 
 ---
 

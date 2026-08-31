@@ -91,13 +91,14 @@ Todas as URLs abaixo foram verificadas por busca em agosto de 2026. Se alguma re
 
 ## 4. Estado atual do repositório
 
-Atualizado em **2026-08-27, 04h40 UTC**, ao fim do Sprint 05 (branch
-`sprint-05-geocurupira`, 6 commits sobre `master` — o merge é a primeira
-decisão da retomada). Retrato conferido contra o banco em
-`docs/ESTADO_REAL.md`; trilhas: Sprint 4 em `docs/SPRINT4_LOG.md`, 25/08 em
-`docs/SESSAO_2026-08-25_TARDE.md`, 26/08 em `docs/SESSAO_2026-08-26.md` e
-27/08 (Sprint 05) em **`docs/SESSAO_2026-08-27.md`** — comece por este
-último se estiver retomando o trabalho. O estado operacional do sprint
+Atualizado em **2026-08-31, 19h30 UTC**. O projeto **está no GitHub**:
+https://github.com/emailparadenis/geocurupira, público, e a ingestão de 3 em 3
+horas roda sozinha desde esta data — provada por escrita real no banco, não por
+dedução. Retrato conferido contra o banco em `docs/ESTADO_REAL.md`; trilhas:
+Sprint 4 em `docs/SPRINT4_LOG.md`, 25/08 em `docs/SESSAO_2026-08-25_TARDE.md`,
+26/08 em `docs/SESSAO_2026-08-26.md`, 27/08 (Sprint 05) em
+`docs/SESSAO_2026-08-27.md` e 31/08 em **`docs/SESSAO_2026-08-31.md`** — comece
+por este último se estiver retomando o trabalho. O estado operacional do sprint
 (bloqueios, ADRs, scorecard, evidências) vive em **`.sprint/`**.
 
 ### Onde o projeto vive
@@ -120,11 +121,11 @@ não estava, o que deixava a alegação de replicabilidade do edital sem lastro.
 
 | Tabela | Linhas | Observação |
 | --- | --- | --- |
-| `foco_calor` | **146.060** | 01/08/2025 a 26/08/2026, 13 meses, satélite de referência AQUA_M-T |
+| `foco_calor` | **149.041** | 01/08/2025 a 30/08/2026, 13 meses, satélite de referência AQUA_M-T |
 | `area_protegida` | **664** | Todas TI, camada nacional `tis_poligonais` da FUNAI |
 | `municipio_ibge` | **5.570** | Malha IBGE 2022, API de Malhas v3 |
 | `auto_infracao_ibama` | **13.692** | 25/08/2025 a 22/08/2026; 13.572 georreferenciados |
-| `alerta_gerado` | **510** | 358 FOCO_PROXIMO_TI (269 críticos) + 152 REINCIDENCIA_H3, em 50 TIs distintas |
+| `alerta_gerado` | **14.635** | **510 em tempo real** (358 FOCO_PROXIMO_TI, 269 críticos + 152 REINCIDENCIA_H3, em 50 TIs) e 14.125 com `origem='RETROSPECTIVA'`. Toda superfície operacional filtra `origem='TEMPO_REAL'` (migração 0033) |
 | `alerta_desmatamento` | 0 | DETER/PRODES não ingerido — regra existe e está dormente |
 
 ### Três armadilhas que já custaram caro e vão morder de novo
@@ -147,6 +148,15 @@ não estava, o que deixava a alegação de replicabilidade do edital sem lastro.
    declarar a janela de cada um induz a erro. E **nenhum número pode ser fixado
    no código**: o total saltou de 246 para 510 numa única tarde, quando a
    ingestão do arquivo diário alimentou a janela de 24 h pela primeira vez.
+
+5. **O arquivo diário só ganha o AQUA_M-T horas depois da passagem.** Medido em
+   31/08/2026 19h20 UTC: o diário do próprio dia trazia 11.895 focos e
+   **nenhum** do satélite de referência — só GOES-19, NOAA-21, NPP-375D e
+   outros. A ingestão filtrou 11.895 → 0, gravou nada e **saiu em verde**. Não é
+   defeito: o AQUA_M-T é um satélite só, com duas passagens diárias, e a maioria
+   das 8 execuções diárias vai mesmo encontrar zero linha. Mas quem olhar só o
+   ✅ do Actions vai concluir que a ingestão funciona quando ela pode não ter
+   ingerido nada — **leia a linha `Upsert concluído: N linhas` no log**.
 
 4. **O CSV mensal do INPE chega com cerca de um dia de atraso.** Medido em
    26/08/2026 23h10 UTC: o registro mais recente do arquivo mensal era de 25/08
@@ -275,7 +285,8 @@ guardiao-floresta/
 │       ├── ingest_ibama.yml
 │       └── ingest_funai.yml
 └── docs/
-    ├── SESSAO_2026-08-27.md          # COMECE AQUI ao retomar o trabalho
+    ├── SESSAO_2026-08-31.md          # COMECE AQUI ao retomar o trabalho
+    ├── SESSAO_2026-08-27.md          # sessão anterior
     ├── SESSAO_2026-08-26.md          # sessão anterior
     ├── SESSAO_2026-08-25_TARDE.md   # sessão anterior
     ├── ESTADO_REAL.md               # documentação × banco, conferido
@@ -378,12 +389,12 @@ do `detalhe_erro`, migração 0023).
 | # | Item | Quem destrava | Por que importa |
 | --- | --- | --- | --- |
 | 8 | Cadastro no **dados.gov.br** | Denis (manual) | **ELIMINATÓRIO** — sem isto a inscrição não é admitida |
-| — | **Repositório público + push** | Denis (manual) | Fecha replicabilidade **e liga a ingestão de 3 em 3 horas**: enquanto não houver remoto, os alertas só andam se alguém rodar a carga à mão |
+| — | ~~Repositório público + push~~ — **CONCLUÍDO 31/08** | — | https://github.com/emailparadenis/geocurupira, público. Replicabilidade fechada e a ingestão de 3 em 3 horas **rodando**: 2.981 focos entraram pelo Actions nesta data. Falta o Lovable → GitHub → Connect |
 | 15 | ~~Domínio próprio e endereço de contato~~ — **email concluído 31/08**, falta só `VAPID_SUBJECT` | Denis (manual, 1 linha no `.env`) | `contato@geocurupira.org` já recebe (testado por email real). Achado importante: o domínio é gerenciado pela conta do **Lovable** no name.com — editor do projeto → Settings → Domains → geocurupira.org → Manage domain → DNS records — não por uma conta name.com pessoal; o painel não tem o recurso nativo "Email Forwarding", por isso o encaminhamento foi feito com **ImprovMX** (MX + SPF colados nesse mesmo painel). Falta só acrescentar `VAPID_SUBJECT=mailto:contato@geocurupira.org` ao `.env` local (edição manual: fora do escopo desta sessão). Os próximos registros de DNS (Resend/SPF/DKIM, item 3 do `.sprint/BLOQUEIOS.md`) vão pelo mesmo painel do Lovable, não pelo name.com direto |
 | 16 | ~~Publicar o painel~~ — **CONCLUÍDO 27/08** | Denis (manual) | `is_published: true` desde a republicação de 27/08 (commit `e45b0fc5`, correção do mapa OpenFreeMap incluída); painel público em geocurupira.org, não mais só a URL de preview |
 | 7 | **Email** (Resend/SMTP) | Denis (chave do provedor) | O pipeline INTEIRO existe desde 27/08 (migrações 0028–0029, Edge Functions `enviar_digest` e `resend_webhook`, suíte 10/10): digest por destinatário, idempotência de banco, supressão por bounce, simulação sem chave. Falta só o que é externo: domínio no Resend + chave (`.sprint/BLOQUEIOS.md`) |
 | 14 | **Push**: falta o cliente e o envio | Código + `VAPID_SUBJECT` | Chave VAPID gerada em 26/08. Tabela `inscricao_push`, RLS, gatilho e a função `destinatarios_push_do_alerta()` prontos e testados (migrações 0024–0027). Faltam **três** peças, não uma: service worker e `pushManager.subscribe()` no painel, o POST que grava a assinatura, e o envio HTTP. Hoje o `NotificacoesAparelho.tsx` só pede permissão, e o comentário no topo dele ainda afirma que a chave e a tabela não existem — deixou de ser verdade em 26/08 |
-| 10 | Rotacionar a `SUPABASE_SERVICE_ROLE_KEY` | Denis (painel Supabase) | A chave passou pela área de transferência |
+| 10 | Rotacionar a `SUPABASE_SERVICE_ROLE_KEY` — **exige inventário antes** | Denis | A chave passou pela área de transferência. O Actions já não depende dela (usa a `geocurupira_etl` com escopo), mas o banco e o `.env` são compartilhados com o `ordemcronologica`: resetar sem levantar os consumidores derruba o vizinho. Ver `.sprint/BLOQUEIOS.md` §8 |
 | 4 | DETER/PRODES | Código | Regra `DESMAT_EM_TI` existe e está dormente |
 | 5 | ICMBio (UCs) | Código | Regra `FOCO_EM_UC_INTEGRAL` existe e está dormente |
 | 11 | Sal do `email_hash` para o Vault | Código (migração) | Hash de PII com sal público num repositório MIT |
