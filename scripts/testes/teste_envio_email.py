@@ -148,7 +148,9 @@ def main() -> int:
              posicoes == sorted(posicoes) and len(alertas) > 0)
 
         # ------------------------------------------------------------------ E4
-        a_am = next(a["alerta_id"] for a in alertas)
+        # Digest vazio (sem alerta recente na UF): None faz E4-E9 reprovarem
+        # com motivo legível em vez de derrubar a suíte com StopIteration.
+        a_am = next((a["alerta_id"] for a in alertas), None)
         r_to = requests.get(
             f"{BASE}/alerta_gerado?uf=neq.AM&select=id&limit=1",
             headers=H_SERVICE, timeout=30,

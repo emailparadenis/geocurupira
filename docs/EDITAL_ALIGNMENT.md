@@ -37,23 +37,23 @@ Painel público em React + MapLibre GL JS (construído via Lovable, código expo
 
 ### Inovação e originalidade (peso 1)
 
-Motor de regras espaciais executado no próprio banco cruzando, hoje, três bases federais ativas (INPE, FUNAI, IBGE), com IBAMA como camada de apoio e duas camadas adicionais de regra pronta (DETER/PRODES, ICMBio) aguardando ingestão — arquitetura desenhada para cinco, estado de cada uma declarado no painel. Portais oficiais existentes (TerraBrasilis, painel do IBAMA, painel FUNAI) são estritamente visualização passiva. A novidade é o cruzamento operacional, a geração de alertas com destinatário definido e a exposição de API GeoJSON pública que permite reúso de reúso.
+Motor de regras espaciais executado no próprio banco cruzando, hoje, quatro bases federais carregadas (INPE, FUNAI, IBGE e IBAMA, esta como camada de apoio, ainda sem regra própria) e duas camadas adicionais de regra pronta (DETER/PRODES, ICMBio) aguardando ingestão — arquitetura desenhada para seis, estado de cada uma declarado no painel. Portais oficiais existentes (TerraBrasilis, painel do IBAMA, painel FUNAI) são estritamente visualização passiva. A novidade é o cruzamento operacional, a geração de alertas com destinatário definido e a exposição de API GeoJSON pública que permite reúso de reúso.
 
 ### Relevância e impacto (peso 2)
 
 A pauta de proteção de defensores ambientais e comunidades tradicionais tem massa crítica internacional após o caso Bruno Pereira e Dom Phillips. O recorte do projeto são as terras indígenas de todo o país — e os dados mostram que o problema não se resume à Amazônia: no período monitorado, o Cerrado concentra mais focos de calor que o bioma amazônico. A taxa histórica de queimadas em áreas protegidas do Amazonas justifica intervenção sistêmica: os dados públicos existem, mas ninguém os cruzou operacionalmente antes.
 
-Métricas verificadas em 25/08/2026, por consulta direta ao banco:
-- 510 alertas ativos em 26/08/2026: 358 de convergência foco×TI — 269 críticos com fogo detectado DENTRO de terra indígena, em 50 TIs distintas — e 152 de reincidência por célula H3. Janelas distintas e declaradas: a regra de proximidade opera em 24 horas, a de reincidência em 30 dias
+Métricas verificadas em 31/08/2026, por consulta direta ao banco:
+- 510 alertas em tempo real acumulados: 358 de convergência foco×TI — 269 críticos com fogo detectado DENTRO de terra indígena, em 50 TIs distintas — e 152 de reincidência por célula H3. Janelas distintas e declaradas: a regra de proximidade opera em 24 horas, a de reincidência em 30 dias
 - Cobertura: 664 terras indígenas da camada nacional da FUNAI (511 Regularizadas/Homologadas elegíveis para a regra de proximidade), 5.570 municípios
-- 146.060 focos do satélite de referência AQUA_M-T ingeridos, cobrindo 13 meses
-  (01/08/2025 a 24/08/2026) — série contínua, sem mês ausente, com a curva sazonal
+- 149.041 focos do satélite de referência AQUA_M-T ingeridos, cobrindo 13 meses
+  (01/08/2025 a 30/08/2026) — série contínua, sem mês ausente, com a curva sazonal
   completa: pico de 28.294 em outubro/2025, vale de 1.757 em abril/2026
-- 8.319 focos caíram DENTRO de terra indígena nos últimos 12 meses de calendário,
-  6,6% do total do período. A proporção mensal subiu de 1,8% em novembro/2025 para
+- 8.891 focos caíram DENTRO de terra indígena nos últimos 12 meses de calendário,
+  6,8% do total do período. A proporção mensal subiu de 1,8% em novembro/2025 para
   18,3% em julho/2026
-- Cobertura nacional, todos os biomas: Cerrado 39,7%, Amazônia 34,2%, Caatinga 16,6%,
-  Mata Atlântica 8,6%, Pantanal 0,6%, Pampa 0,3%
+- Cobertura nacional, todos os biomas: Cerrado 39,6%, Amazônia 34,6%, Caatinga 16,4%,
+  Mata Atlântica 8,5%, Pantanal 0,6%, Pampa 0,3%
 - 13.692 autos de infração do IBAMA dos últimos 12 meses, 99,1% georreferenciados
 
 ### Benefício para a sociedade ou economia (peso 2)
@@ -76,8 +76,8 @@ Um estado ou município interessado em replicar o modelo com seus próprios dado
 
 ## A pergunta que derruba o projeto na banca, e a resposta
 
-Registrada aqui porque o parecer do jurado simulado apontou esta omissão como o
-buraco mais grave dos dez documentos: a documentação se comparava a
+Registrada aqui porque uma revisão interna de documentação apontou esta omissão
+como o buraco mais grave: a documentação se comparava a
 "TerraBrasilis, painéis do IBAMA e da FUNAI" de forma genérica, chamava todos de
 "visualização passiva" e **nunca nomeava o concorrente mais próximo**.
 
@@ -108,7 +108,7 @@ que é a etapa em que hoje se gasta trabalho humano em cada órgão.
 defensor. Para um edital com 40% do peso em benefício social, esta é a lacuna
 mais cara do projeto — e a mais barata de fechar: um único email de uma
 coordenação regional do MPF ou de uma associação dizendo "temos interesse"
-valeria mais, na banca, que as 21 migrações.
+valeria mais, na banca, que as 34 migrações.
 
 **Pendência aberta, dono Denis, sem data.** Critério de desbloqueio: pelo menos
 uma manifestação escrita de interesse, de qualquer das três frentes.
@@ -142,4 +142,4 @@ Denis é servidor da SEFAZ-AM, não da CGU. Está apto a participar.
 
 ## Múltiplas inscrições (item 6.6)
 
-O mesmo participante ou equipe pode inscrever mais de uma iniciativa, desde que os reúsos sejam suficientemente distintos. Recomenda-se inscrever GeoCurupira e, em paralelo, AlertaGolpe.BR como segunda submissão. As duas iniciativas usam bases federais completamente diferentes e atendem causas distintas (ambiental e segurança digital).
+O mesmo participante ou equipe pode inscrever mais de uma iniciativa, desde que os reúsos sejam suficientemente distintos. Esta inscrição é o GeoCurupira.

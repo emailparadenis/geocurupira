@@ -78,7 +78,8 @@ def baixar_csv(url: str) -> pd.DataFrame:
     return pd.read_csv(io.BytesIO(conteudo), low_memory=False)
 
 
-def normalizar(df: pd.DataFrame, filtro_desde: datetime | None, satelites: list[str] | None) -> list[dict]:
+def normalizar(df: pd.DataFrame, filtro_desde: datetime | None, satelites: list[str] | None,
+               fonte: str | None = None) -> list[dict]:
     """Converte o DataFrame do INPE em linhas prontas para foco_calor.
 
     Colunas comuns do BDQueimadas (podem variar por ano):
@@ -151,7 +152,7 @@ def normalizar(df: pd.DataFrame, filtro_desde: datetime | None, satelites: list[
                 "municipio_ibge": mun,
                 "uf": None,  # backfill via rpc enriquecer_focos (o CSV traz nome, não sigla)
                 "bioma": safe_str(r[c_bioma]) if c_bioma else None,
-                "fonte_arquivo": None,
+                "fonte_arquivo": fonte,
             },
         )
 
@@ -219,7 +220,9 @@ def main() -> int:
     sats = None if args.satelites.strip().lower() == "todos" else [
         x.strip() for x in args.satelites.split(",") if x.strip()
     ]
-    linhas = normalizar(df, filtro_desde, sats)
+    # Linhagem: o nome do arquivo baixado acompanha cada linha (0030 criou a
+    # coluna; os alertas da 0031 a copiam para o gatilho como foco_fonte_arquivo).
+    linhas = normalizar(df, filtro_desde, sats, fonte=url.rsplit("/", 1)[-1])
     log.info("Linhas normalizadas: %s", len(linhas))
 
     if not linhas:

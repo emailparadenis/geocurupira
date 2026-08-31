@@ -8,26 +8,34 @@ Inscrição no 2º Concurso de Reúso de Dados Abertos da Controladoria-Geral da
 
 Motor de regras espaciais que cruza, hoje, quatro camadas federais carregadas — focos de calor do INPE, terras indígenas da FUNAI, malha municipal do IBGE e autos de infração do IBAMA (esta última como camada de apoio à análise, ainda sem regra própria) — e traz regras já implementadas, aguardando apenas ingestão dos dados, para alertas DETER/PRODES e unidades de conservação do ICMBio. A arquitetura foi desenhada para seis camadas; o painel indica explicitamente o estado de cada uma. Gera alertas dirigidos, com destinatário institucional definido (MPF, FUNAI, IBAMA), quando fogo converge sobre terras indígenas.
 
-Números verificados em 26/08/2026, 23h30 UTC, por consulta direta ao banco:
+Números verificados em 31/08/2026, por consulta direta ao banco — e em deriva
+proposital: a ingestão automática roda de 3 em 3 horas, então confira os
+valores vivos pela API aberta abaixo, não por este parágrafo:
 
 - **510 alertas** — 358 de fogo próximo ou dentro de terra indígena (269 deles críticos,
   com fogo detectado DENTRO da TI, em 50 TIs distintas) e 152 de reincidência por célula H3.
-- **146.060 focos** de calor do satélite de referência AQUA_M-T, de 01/08/2025 a
-  26/08/2026 — 13 meses, todos os biomas do Brasil.
+- **149.041 focos** de calor do satélite de referência AQUA_M-T, de 01/08/2025 a
+  30/08/2026 — 13 meses, todos os biomas do Brasil.
 - **664 terras indígenas** da camada nacional `tis_poligonais` da FUNAI e **5.570
   municípios** do IBGE.
 - **13.692 autos de infração** do IBAMA lavrados entre 25/08/2025 e 22/08/2026,
   13.572 deles georreferenciados.
 
-Duas ressalvas de leitura que valem mais que os números:
+Três ressalvas de leitura que valem mais que os números:
 
 1. **Os alertas não cobrem os 13 meses.** A regra de proximidade opera em janela de 24
-   horas e a de reincidência em 30 dias; a série retroativa não é reprocessada, por
-   desenho. Justapor "510 alertas" e "146.060 focos" sem dizer a janela de cada um
-   induz a erro.
-2. **O dado é nacional, e o bioma com mais focos é o Cerrado** (39,8%), não a Amazônia
-   (34,2%). O painel abre centrado na Amazônia porque é onde há mais alertas — isso é
+   horas e a de reincidência em 30 dias; a série retroativa não é reprocessada como
+   tempo real, por desenho. Justapor "510 alertas" e "149.041 focos" sem dizer a
+   janela de cada um induz a erro.
+2. **O dado é nacional, e o bioma com mais focos é o Cerrado** (39,6%), não a Amazônia
+   (34,6%). O painel abre centrado na Amazônia porque é onde há mais alertas — isso é
    enquadramento, não escopo.
+3. **A tabela `alerta_gerado` guarda duas origens.** `origem='TEMPO_REAL'` são os
+   alertas emitidos pelo motor em produção; `origem='RETROSPECTIVA'` são ~14 mil
+   alertas reconstruídos sobre a série histórica com a mesma regra em janela fechada,
+   para leitura analítica (migrações `0030`–`0033` documentam o método). Toda
+   superfície operacional — painel, API de alertas, notificações — filtra
+   `TEMPO_REAL`; consulta direta à tabela deve filtrar por `origem`.
 
 ## Fontes de dados
 
@@ -84,6 +92,22 @@ cd frontend && npm install && npm run build
 As suítes de verificação vivem em `scripts/testes/` e precisam do `.env`
 carregado no ambiente.
 
+## Operação contínua — três coisas que enganam quem replica
+
+1. **Run verde no Actions não prova linha ingerida.** O arquivo diário do INPE
+   só ganha o satélite de referência AQUA_M-T horas depois da passagem; a
+   maioria das execuções de 3 em 3 horas filtra tudo e grava zero linha — e sai
+   verde, porque zero não é erro. Leia a linha `Upsert concluído: N linhas` no
+   log do run.
+2. **O CSV mensal chega com ~1 dia de atraso.** Carga feita só pelo mensal entra
+   velha demais para a janela de 24 h da regra de proximidade. O dado do dia
+   corrente vem do arquivo diário (`--dia hoje`) — é isso que a cadência de
+   3 em 3 horas mantém vivo.
+3. **O mês corrente está sempre parcial.** Comparar o mês em curso com o mesmo
+   mês fechado do ano anterior fabrica uma queda que não existe. A comparação
+   correta é por janela equivalente (dia 1 ao dia N nos dois anos) — a view
+   `vw_kpi_serie` já a entrega pronta.
+
 ## Estrutura
 
 ```
@@ -104,7 +128,7 @@ consegue chamar não é pública. Copie e cole:
 ```bash
 ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFrcnBlb2JubGVlZWFycWZnd2V3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4OTM2NzEsImV4cCI6MjA5NDQ2OTY3MX0.kIw5Fuq0M_0CE9umOSeGPJIyNZ1-NPtgn1Ca3O3XTx4"
 
-curl -sS "https://akrpeobnleeearqfgwew.supabase.co/rest/v1/alerta_gerado?select=id,tipo,prioridade,gatilho,geom,uf,criado_em&order=criado_em.desc&limit=100" \
+curl -sS "https://akrpeobnleeearqfgwew.supabase.co/rest/v1/alerta_gerado?select=id,tipo,prioridade,origem,gatilho,geom,uf,criado_em&origem=eq.TEMPO_REAL&order=criado_em.desc&limit=100" \
   -H "Accept-Profile: guardiao" -H "apikey: $ANON"
 ```
 
