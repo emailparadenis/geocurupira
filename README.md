@@ -12,8 +12,9 @@ Números verificados em 31/08/2026, por consulta direta ao banco — e em deriva
 proposital: a ingestão automática roda de 3 em 3 horas, então confira os
 valores vivos pela API aberta abaixo, não por este parágrafo:
 
-- **510 alertas** — 358 de fogo próximo ou dentro de terra indígena (269 deles críticos,
-  com fogo detectado DENTRO da TI, em 50 TIs distintas) e 152 de reincidência por célula H3.
+- **743 alertas em tempo real** — 555 de fogo próximo ou dentro de terra indígena (412
+  deles críticos, com fogo detectado DENTRO da TI) e 188 de reincidência por célula H3,
+  alcançando 87 TIs distintas em 14 UFs.
 - **149.041 focos** de calor do satélite de referência AQUA_M-T, de 01/08/2025 a
   30/08/2026 — 13 meses, todos os biomas do Brasil.
 - **664 terras indígenas** da camada nacional `tis_poligonais` da FUNAI e **5.570
@@ -23,10 +24,11 @@ valores vivos pela API aberta abaixo, não por este parágrafo:
 
 Três ressalvas de leitura que valem mais que os números:
 
-1. **Os alertas não cobrem os 13 meses.** A regra de proximidade opera em janela de 24
-   horas e a de reincidência em 30 dias; a série retroativa não é reprocessada como
-   tempo real, por desenho. Justapor "510 alertas" e "149.041 focos" sem dizer a
-   janela de cada um induz a erro.
+1. **Os alertas não cobrem os 13 meses.** A regra de proximidade dispara quando o foco
+   chega à base (janela de ingestão de 24 h, idade máxima de 72 h do fogo — migração
+   `0035`, tolerante à latência medida do AQUA_M-T) e a de reincidência opera em 30
+   dias; a série retroativa não é reprocessada como tempo real, por desenho. Justapor
+   "743 alertas" e "149.041 focos" sem dizer a janela de cada um induz a erro.
 2. **O dado é nacional, e o bioma com mais focos é o Cerrado** (39,6%), não a Amazônia
    (34,6%). O painel abre centrado na Amazônia porque é onde há mais alertas — isso é
    enquadramento, não escopo.
@@ -82,7 +84,7 @@ supabase db push
 python scripts/ingest_funai.py              # camadas estáticas primeiro
 python scripts/ingest_ibge.py
 python scripts/ingest_inpe.py --mes atual   # série do mês; o CSV chega ~1 dia atrasado
-python scripts/ingest_inpe.py --dia hoje    # dia corrente: é o que alimenta a janela de 24 h
+python scripts/ingest_inpe.py --dia hoje    # dia corrente: é o que mantém o alerta perto do fato
 python scripts/ingest_ibama.py --full
 
 # frontend (Node LTS)
@@ -99,10 +101,10 @@ carregado no ambiente.
    maioria das execuções de 3 em 3 horas filtra tudo e grava zero linha — e sai
    verde, porque zero não é erro. Leia a linha `Upsert concluído: N linhas` no
    log do run.
-2. **O CSV mensal chega com ~1 dia de atraso.** Carga feita só pelo mensal entra
-   velha demais para a janela de 24 h da regra de proximidade. O dado do dia
-   corrente vem do arquivo diário (`--dia hoje`) — é isso que a cadência de
-   3 em 3 horas mantém vivo.
+2. **O CSV mensal chega com ~1 dia de atraso.** Desde a migração `0035` a regra
+   de proximidade tolera essa latência — dispara pela chegada do dado, com idade
+   máxima de 72 h do fogo —, mas é o arquivo diário (`--dia hoje`), na cadência
+   de 3 em 3 horas, que mantém o alerta próximo do fato.
 3. **O mês corrente está sempre parcial.** Comparar o mês em curso com o mesmo
    mês fechado do ano anterior fabrica uma queda que não existe. A comparação
    correta é por janela equivalente (dia 1 ao dia N nos dois anos) — a view

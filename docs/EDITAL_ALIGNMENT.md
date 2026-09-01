@@ -44,7 +44,7 @@ Motor de regras espaciais executado no próprio banco cruzando, hoje, quatro bas
 A pauta de proteção de defensores ambientais e comunidades tradicionais tem massa crítica internacional após o caso Bruno Pereira e Dom Phillips. O recorte do projeto são as terras indígenas de todo o país — e os dados mostram que o problema não se resume à Amazônia: no período monitorado, o Cerrado concentra mais focos de calor que o bioma amazônico. A taxa histórica de queimadas em áreas protegidas do Amazonas justifica intervenção sistêmica: os dados públicos existem, mas ninguém os cruzou operacionalmente antes.
 
 Métricas verificadas em 31/08/2026, por consulta direta ao banco:
-- 510 alertas em tempo real acumulados: 358 de convergência foco×TI — 269 críticos com fogo detectado DENTRO de terra indígena, em 50 TIs distintas — e 152 de reincidência por célula H3. Janelas distintas e declaradas: a regra de proximidade opera em 24 horas, a de reincidência em 30 dias
+- 743 alertas em tempo real acumulados: 555 de convergência foco×TI — 412 críticos com fogo detectado DENTRO de terra indígena — e 188 de reincidência por célula H3, alcançando 87 TIs distintas em 14 UFs. Janelas distintas e declaradas: a proximidade dispara pela chegada do dado (janela de ingestão de 24 h, idade máxima de 72 h do fogo, migração 0035), a reincidência opera em 30 dias
 - Cobertura: 664 terras indígenas da camada nacional da FUNAI (511 Regularizadas/Homologadas elegíveis para a regra de proximidade), 5.570 municípios
 - 149.041 focos do satélite de referência AQUA_M-T ingeridos, cobrindo 13 meses
   (01/08/2025 a 30/08/2026) — série contínua, sem mês ausente, com a curva sazonal
@@ -58,7 +58,7 @@ Métricas verificadas em 31/08/2026, por consulta direta ao banco:
 
 ### Benefício para a sociedade ou economia (peso 2)
 
-Encurta o ciclo entre detecção satelital e resposta institucional. O sistema já produz o insumo da proteção: em agosto/2026 gerou 358 alertas de convergência foco×TI — 269 críticos com fogo detectado DENTRO de terra indígena, em 50 TIs distintas — publicados em API aberta consumível por MPF, FUNAI e sociedade civil hoje, com o painel gerando o texto de encaminhamento pronto para os canais oficiais de cada órgão. O despacho automático de notificações por email a comunidades cadastradas é o estágio seguinte, com canal técnico (Edge Function + provedor SMTP) projetado e RLS de proteção de dados de contato já ativa e testada.
+Encurta o ciclo entre detecção satelital e resposta institucional. O sistema já produz o insumo da proteção: em agosto/2026 gerou 555 alertas de convergência foco×TI — 412 críticos com fogo detectado DENTRO de terra indígena, em 87 TIs distintas de 14 UFs — publicados em API aberta consumível por MPF, FUNAI e sociedade civil hoje, com o painel gerando o texto de encaminhamento pronto para os canais oficiais de cada órgão. O despacho automático de notificações por email a comunidades cadastradas é o estágio seguinte, com canal técnico (Edge Function + provedor SMTP) projetado e RLS de proteção de dados de contato já ativa e testada.
 
 Externalidades positivas mensuráveis:
 - Redução do tempo de resposta a incêndios em áreas protegidas
