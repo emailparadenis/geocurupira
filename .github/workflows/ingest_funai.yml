@@ -1,13 +1,29 @@
-# Nota de operação: o GitHub só registra uma workflow quando o arquivo é
-# alterado num push. As três ingestões subiram no push inicial de 31/08/2026,
-# enquanto o repositório ainda era provisionado, e ficaram invisíveis para o
-# Actions até este toque. Se um dia uma workflow nova não aparecer, é isto.
+# Ingestão de TIs da FUNAI — cascata de fontes (A/B/C).
+#
+# Plano A: GeoServer FUNAI (WFS).
+# Plano B: INFRASA ArcGIS REST (servidor independente).
+# Plano C: Cache local (último GeoJSON bem-sucedido).
+#
+# O cache é persistido como artefato do GitHub Actions entre runs.
+# O script encerra com exit 0 mesmo quando todas as fontes falham,
+# registrando o diagnóstico completo no log. Defina FUNAI_FAIL_ON_EMPTY=1
+# para forçar exit 1 em indisponibilidade total.
 name: Ingestão FUNAI (terras indígenas)
 
 on:
   schedule:
     - cron: '0 8 * * 1'   # segundas às 08h UTC
   workflow_dispatch:
+    inputs:
+      force_source:
+        description: 'Forçar fonte específica (wfs, alt, cache)'
+        required: false
+        type: choice
+        options:
+          - ''
+          - wfs
+          - alt
+          - cache
 
 jobs:
   ingest:
@@ -20,19 +36,32 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.12'
           cache: 'pip'
 
       - name: Instala dependências
         run: pip install -r requirements.txt
 
+      # Restaura cache da última ingestão bem-sucedida (Plano C).
+      - name: Restaura cache FUNAI
+        uses: actions/cache@v4
+        with:
+          path: scripts/.cache
+          key: funai-tis-cache-${{ github.run_id }}
+          restore-keys: |
+            funai-tis-cache-
+
       - name: Executa ingestão
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          # Prefere a chave com escopo; a legada segue como reserva ate a rotacao.
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           FUNAI_WFS_URL: ${{ secrets.FUNAI_WFS_URL }}
           FUNAI_WFS_TYPENAME: ${{ secrets.FUNAI_WFS_TYPENAME }}
           LOG_LEVEL: INFO
-        run: python scripts/ingest_funai.py
+        run: |
+          ARGS=""
+          if [ -n "${{ inputs.force_source }}" ]; then
+            ARGS="--force-source ${{ inputs.force_source }}"
+          fi
+          python scripts/ingest_funai.py $ARGS
