@@ -33,7 +33,7 @@ class SnapshotTests(unittest.TestCase):
         for val in ['NaN?', '91','Infinity','']:
             rows,stats=self.make([dict(self.base,NUM_LATITUDE_AUTO=val)]); self.assertFalse(rows); self.assertEqual(stats['chaves_quarentena'],1)
     def test_bad_value_not_null(self):
-        rows,stats=self.make([dict(self.base,VAL_AUTO_INFRACAO='abc')]); self.assertFalse(rows); self.assertEqual(stats['linhas_invalidas'],1)
+        rows,stats=self.make([dict(self.base,VAL_AUTO_INFRACAO='abc')]); self.assertFalse(rows); self.assertEqual(stats['linhas_invalidas'],1); self.assertEqual(stats['invalida_valor_invalido'],1)
     def test_missing_required_column(self):
         self.header.remove('DES_STATUS_FORMULARIO'); self.base.pop('DES_STATUS_FORMULARIO')
         with self.assertRaisesRegex(ValueError,r'0\.csv: .*situacao'): self.make([self.base])
@@ -53,6 +53,9 @@ class SnapshotTests(unittest.TestCase):
         with path.open() as f: r=next(csv.DictReader(f)); self.assertEqual(r['valor_auto'],r'\N'); self.assertNotIn('ingest_at',r)
     def test_field_above_csv_default_limit(self):
         rows,_=self.make([dict(self.base,NOME_INFRATOR='x'*200000)]); self.assertEqual(len(self.unpack(rows[123])['autuado_nome']),200000)
+    def test_missing_key_reasons(self):
+        rows,stats=self.make([dict(self.base,SEQ_AUTO_INFRACAO=''),dict(self.base,SEQ_AUTO_INFRACAO='12.0')])
+        self.assertFalse(rows); self.assertEqual((stats['sem_chave_vazia'],stats['sem_chave_formato'],stats['linhas_sem_chave']),(1,1,2))
     def test_quarantined_key_rows_counted(self):
         b=dict(self.base,NUM_LONGITUDE_AUTO='-61')
         rows,stats=self.make([self.base,b,self.base]); self.assertFalse(rows); self.assertEqual(stats['linhas_chave_em_quarentena'],1)

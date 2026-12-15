@@ -49,12 +49,12 @@ def clean(v):
     if s == NULL or '\x00' in s: raise ValueError('texto invalido')
     return s
 
-def number(v):
+def number(v, campo='numero'):
     if v is None: return None
     try:
         d = Decimal(v.replace('.', '').replace(',', '.') if ',' in v else v)
-    except InvalidOperation: raise ValueError('numero invalido') from None
-    if not d.is_finite(): raise ValueError('numero nao finito')
+    except InvalidOperation: raise ValueError(f'{campo} invalido') from None
+    if not d.is_finite(): raise ValueError(f'{campo} nao finito')
     return d
 
 def canonical(d):
@@ -80,18 +80,18 @@ def normalize(raw, m):
     if r['data_auto'] is None: raise ValueError('data ausente')
     try: r['data_auto'] = datetime.fromisoformat(r['data_auto']).date().isoformat()
     except ValueError: raise ValueError('data nao ISO') from None
-    val = number(r['valor_auto'])
+    val = number(r['valor_auto'], 'valor')
     if val is not None:
         try: val = val.quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
         except InvalidOperation: raise ValueError('valor fora da faixa') from None
         if abs(val) >= Decimal('1000000000000'): raise ValueError('valor fora da faixa')
         r['valor_auto'] = '0.00' if val == 0 else format(val,'f')
-    lat, lng = number(r.pop('lat')), number(r.pop('lng'))
+    lat, lng = number(r.pop('lat'), 'coordenada'), number(r.pop('lng'), 'coordenada')
     if lat is None and lng is None: r['geom'] = None
     elif lat is None or lng is None or abs(lat)>90 or abs(lng)>180: raise ValueError('coordenadas invalidas ou incompletas')
     else: r['geom'] = f'SRID=4674;POINT({canonical(lng)} {canonical(lat)})'
     for k,n in [('municipio_ibge',7),('uf',2)]:
-        if r[k] is not None and len(r[k])>n: raise ValueError('campo excede tamanho')
+        if r[k] is not None and len(r[k])>n: raise ValueError(f'{k} excede tamanho')
     return tuple(r[k] for k in COLUMNS)
 
 def read_snapshot(path):
@@ -107,9 +107,13 @@ def read_snapshot(path):
                     for raw in reader:
                         stats['linhas_fonte'] += 1
                         try: seq = key(clean(raw.get(m['seq_auto'])))
-                        except ValueError: stats['linhas_sem_chave'] += 1; continue
-                        try: row = normalize(raw,m)
                         except ValueError:
+                            bruto = (raw.get(m['seq_auto']) or '').strip()
+                            stats['linhas_sem_chave'] += 1; stats['sem_chave_' + ('vazia' if not bruto else 'formato')] += 1; continue
+                        try: row = normalize(raw,m)
+                        except ValueError as e:
+                            # Motivos sao mensagens fixas do normalize, sem conteudo das linhas.
+                            stats['invalida_' + str(e).replace(' ', '_')] += 1
                             rejected.add(seq); rows.pop(seq,None); stats['linhas_invalidas'] += 1; continue
                         if seq in rejected: stats['linhas_chave_em_quarentena'] += 1; continue
                         if seq in rows:
