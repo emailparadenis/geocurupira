@@ -85,7 +85,7 @@ python scripts/ingest_funai.py              # camadas estáticas primeiro
 python scripts/ingest_ibge.py
 python scripts/ingest_inpe.py --mes atual   # série do mês; o CSV chega ~1 dia atrasado
 python scripts/ingest_inpe.py --dia hoje    # dia corrente: é o que mantém o alerta perto do fato
-python scripts/ingest_ibama.py --full
+python scripts/ingest_ibama.py --apply    # conciliação integral, exige IBAMA_DATABASE_URL (docs/DEPLOYMENT.md §13)
 
 # frontend (Node LTS)
 cd frontend && npm install && npm run build

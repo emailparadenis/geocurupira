@@ -1,50 +1,64 @@
 # Nota de operação: o GitHub só registra uma workflow quando o arquivo é
-# alterado num push. As três ingestões subiram no push inicial de 31/08/2026,
-# enquanto o repositório ainda era provisionado, e ficaram invisíveis para o
-# Actions até este toque. Se um dia uma workflow nova não aparecer, é isto.
-name: Ingestão IBAMA (autos de infração)
-
+# alterado num push. Se um dia uma workflow nova não aparecer, é isto.
+#
+# Conciliação integral (auditoria técnica de 14/12/2026): compara o ZIP inteiro
+# do SIFISC com guardiao.auto_infracao_ibama, atualiza todo auto já gravado que
+# mudou na fonte e insere autos novos a partir do horizonte. Padrão: auditoria,
+# que termina em ROLLBACK. Escrita só com as variáveis IBAMA_APPLY_*.
+name: Ingestão IBAMA (conciliação integral)
 on:
   schedule:
-    - cron: '0 6 * * *'   # diariamente às 06h UTC (03h Manaus)
+    - cron: '0 6 * * *' # 06 UTC / 02 Manaus (UTC-4)
   workflow_dispatch:
     inputs:
       modo:
-        description: 'full ou delta'
-        required: true
-        default: 'delta'
-      delta:
-        description: 'Janela em dias (só usado com modo=delta)'
-        required: false
-        default: '30d'
-
+        description: 'audit (sem escrita) ou apply (escrita autorizada)'
+        type: choice
+        options: [audit, apply]
+        default: audit
+      horizonte:
+        description: 'inserção de autos novos: banco, integral ou AAAA-MM-DD'
+        type: string
+        default: banco
+permissions:
+  contents: read
+concurrency:
+  group: ingest-ibama
+  cancel-in-progress: false
 jobs:
   ingest:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: 'pip'
-
-      - name: Instala dependências
-        run: pip install -r requirements.txt
-
-      - name: Executa ingestão
+      - name: Testes unitários
+        run: python -m unittest discover -s scripts/testes -p 'test_ingest_ibama.py' -v
+      - name: Instala cliente PostgreSQL
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Conciliação
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          # Prefere a chave com escopo; a legada segue como reserva ate a rotacao.
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          LOG_LEVEL: INFO
+          # URI do Supavisor em modo sessão (porta 5432): o runner não tem IPv6.
+          IBAMA_DATABASE_URL: ${{ secrets.IBAMA_DATABASE_URL }}
+          IBAMA_DB_CA_CERT: ${{ secrets.IBAMA_DB_CA_CERT }}
+          MODO: ${{ inputs.modo }}
+          HORIZONTE: ${{ inputs.horizonte }}
+          EVENTO: ${{ github.event_name }}
+          ESCRITA_HABILITADA: ${{ vars.IBAMA_APPLY_ENABLED }}
+          ESCRITA_AGENDADA: ${{ vars.IBAMA_APPLY_SCHEDULE }}
         run: |
-          if [ "${{ github.event.inputs.modo }}" = "full" ]; then
-            python scripts/ingest_ibama.py --full
-          else
-            python scripts/ingest_ibama.py --delta "${{ github.event.inputs.delta || '30d' }}"
+          set -euo pipefail
+          args=(--horizonte "${HORIZONTE:-banco}")
+          if [[ -n "${IBAMA_DB_CA_CERT:-}" ]]; then
+            printf '%s\n' "$IBAMA_DB_CA_CERT" > "$RUNNER_TEMP/ibama-ca.crt"
+            export PGSSLROOTCERT="$RUNNER_TEMP/ibama-ca.crt"
           fi
+          if [[ "$EVENTO" == workflow_dispatch && "$MODO" == apply ]]; then
+            [[ "$ESCRITA_HABILITADA" == true ]] || { echo 'Escrita bloqueada: IBAMA_APPLY_ENABLED não habilitado'; exit 1; }
+            args+=(--apply)
+          elif [[ "$EVENTO" == schedule && "$ESCRITA_HABILITADA" == true && "$ESCRITA_AGENDADA" == true ]]; then
+            args+=(--apply)
+          fi
+          python scripts/ingest_ibama.py "${args[@]}"

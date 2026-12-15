@@ -1,0 +1,86 @@
+name: Testes IBAMA (conciliação)
+# Homologação automatizada da conciliação: testes unitários, integração SQL e
+# ponta a ponta em PostgreSQL 17 com PostGIS, e leitura do ZIP oficial sem banco.
+# Nenhum job usa secrets nem toca o banco de produção.
+on:
+  pull_request:
+    paths:
+      - 'scripts/ingest_ibama.py'
+      - 'scripts/validar_ibama.sql'
+      - 'scripts/testes/test_ingest_ibama.py'
+      - 'scripts/testes/test_sql_local.sh'
+      - '.github/workflows/ingest_ibama.yml'
+      - '.github/workflows/teste_ibama.yml'
+  push:
+    branches: ['homologacao/**']
+    paths:
+      - 'scripts/ingest_ibama.py'
+      - 'scripts/validar_ibama.sql'
+      - 'scripts/testes/test_ingest_ibama.py'
+      - 'scripts/testes/test_sql_local.sh'
+      - '.github/workflows/ingest_ibama.yml'
+      - '.github/workflows/teste_ibama.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: teste-ibama-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  unitarios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ['3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s scripts/testes -p 'test_ingest_ibama.py' -v
+
+  integracao-postgis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        # Produção: PostgreSQL 17.6 com PostGIS 3.3.7 (build do Supabase).
+        # 17-3.4 é a imagem oficial mais próxima disponível para o PG 17.
+        image: postgis/postgis:17-3.4
+        env:
+          POSTGRES_PASSWORD: local
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Integração SQL e ponta a ponta
+        env:
+          PGHOST: localhost
+          PGPORT: '5432'
+          PGUSER: postgres
+          PGPASSWORD: local
+        run: |
+          psql -XAtc 'select version(); select extversion from pg_available_extensions where name = $$postgis$$'
+          bash scripts/testes/test_sql_local.sh
+
+  fonte-real:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Leitura do ZIP oficial sem banco (--export-only)
+        run: |
+          set -o pipefail
+          status=0
+          python scripts/ingest_ibama.py --export-only 2>&1 | tee saida.txt || status=$?
+          # Só contagens e hash; nenhuma linha de dado pessoal sai do runner.
+          grep -E '^INFO (sha256_fonte|metricas)=' saida.txt | sed 's/^INFO /::notice title=Fonte IBAMA::/' || true
+          exit $status

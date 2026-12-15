@@ -73,6 +73,11 @@ Repositório → Settings → Secrets and variables → Actions. Adicione:
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `FUNAI_WFS_URL` (opcional, tem default)
 - `FUNAI_WFS_TYPENAME` (opcional, tem default)
+- `IBAMA_DATABASE_URL`: URI PostgreSQL do Supavisor em modo sessão (porta 5432), com TLS. Ver §13
+- `IBAMA_DB_CA_CERT` (opcional): certificado da CA do Supabase, para `sslmode=verify-full`
+
+Em Variables (não em Secrets), a conciliação do IBAMA lê `IBAMA_APPLY_ENABLED` e
+`IBAMA_APPLY_SCHEDULE`. Sem elas, a rotina só audita. Ver §13.
 
 ## 5. Primeira carga manual
 
@@ -89,7 +94,8 @@ python scripts/ingest_funai.py
 
 # depois dados dinâmicos
 python scripts/ingest_inpe.py --mes atual
-python scripts/ingest_ibama.py --delta 90d
+python scripts/ingest_ibama.py           # auditoria: compara com o banco e desfaz (ROLLBACK)
+python scripts/ingest_ibama.py --apply   # grava; em tabela vazia, o horizonte 'banco' carrega a série inteira
 ```
 
 Validação após a carga:
@@ -298,6 +304,73 @@ precise do IP do cliente:
 Portanto: use `cf-connecting-ip`, que o cliente não consegue forjar. Se precisar
 do `x-forwarded-for`, pegue o **último** elemento, nunca o primeiro — o primeiro
 é escrito por quem faz a requisição. `guardiao.fn_ip_hash()` já implementa isso.
+
+## 13. Conciliação dos autos do IBAMA
+
+Introduzida após a auditoria técnica de 14/12/2026. A ingestão anterior enviava
+só os autos com `data_auto` nos últimos 30 dias, e correções de valor, situação
+ou coordenadas em autos mais antigos nunca chegavam ao banco.
+
+`scripts/ingest_ibama.py` baixa o ZIP inteiro do SIFISC, normaliza e deduplica
+em Python (somente biblioteca padrão) e entrega um CSV temporário ao
+`scripts/validar_ibama.sql`, que roda numa transação única via `psql`:
+
+1. carrega o snapshot numa tabela temporária e compara com
+   `guardiao.auto_infracao_ibama` por `seq_auto`, campo a campo;
+2. seleciona os autos alterados (de qualquer idade) e os novos dentro do
+   horizonte de inserção;
+3. faz upsert apenas desses, preservando `ingest_at`, e confere que nada
+   divergente sobrou;
+4. termina em COMMIT com `--apply` ou em ROLLBACK sem ele.
+
+Nenhum auto é excluído. Duplicatas conflitantes e linhas inválidas ficam em
+quarentena e aparecem nas métricas do log.
+
+### 13.1 Horizonte de inserção
+
+| `--horizonte` | Autos novos inseridos |
+| --- | --- |
+| `banco` (padrão) | `data_auto` igual ou posterior à menor já gravada. Em tabela vazia, todos |
+| `AAAA-MM-DD` | `data_auto` igual ou posterior à data |
+| `integral` | Todos |
+
+Em 14/12/2026 a tabela tinha 16.768 autos desde 25/08/2025, contra 707.325
+linhas válidas na fonte. `integral` acrescentaria até 690.557 linhas e muda o
+que o mapa e os painéis exibem. Trate como decisão de produto, separada da
+correção.
+
+### 13.2 Conexão
+
+O runner do GitHub não tem IPv6, e a conexão direta do Supabase só resolve
+para IPv6 sem o add-on de IPv4. Use a URI do Supavisor em modo sessão
+(Connect, Session pooler, porta 5432), nunca o modo transação (6543). O script
+exige `sslmode=require`, `verify-ca` ou `verify-full`. Para `verify-full`,
+grave a CA em `IBAMA_DB_CA_CERT`.
+
+A tabela tem RLS só com política de SELECT. O papel `postgres` funciona por
+ser dono da tabela. Um papel dedicado (USAGE em `guardiao` e `extensions`,
+TEMP, SELECT/INSERT/UPDATE na tabela, sem DELETE) exige políticas de INSERT e
+UPDATE ou `BYPASSRLS`, criadas por migração.
+
+### 13.3 Liberação em etapas
+
+| Etapa | Como | Efeito |
+| --- | --- | --- |
+| CI | `teste_ibama.yml` em todo PR que toca a conciliação | Testes unitários, integração em PostgreSQL 17 com PostGIS e leitura do ZIP oficial, sem banco de produção |
+| Auditoria | Actions, Ingestão IBAMA, Run workflow, `modo=audit` | Contagens de novos, alterados e quarentena. ROLLBACK |
+| Escrita manual | Variável `IBAMA_APPLY_ENABLED=true` e `modo=apply` | Primeira gravação. Rodar de novo deve gravar 0 linhas |
+| Escrita diária | Variável `IBAMA_APPLY_SCHEDULE=true`, além da anterior | O agendamento das 06:00 UTC passa a gravar |
+
+Enquanto `IBAMA_APPLY_SCHEDULE` não for `true`, a rotina agendada só audita e
+nenhum auto novo entra no banco. Ligue as duas variáveis antes de levar este
+workflow ao branch principal, ou o banco para de receber autos.
+
+Validação após cada escrita:
+
+```sql
+select count(*), min(data_auto), max(data_auto), max(ingest_at)
+  from guardiao.auto_infracao_ibama;
+```
 
 ## Rollback
 
