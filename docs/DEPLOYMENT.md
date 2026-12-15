@@ -323,8 +323,14 @@ em Python (somente biblioteca padrão) e entrega um CSV temporário ao
    divergente sobrou;
 4. termina em COMMIT com `--apply` ou em ROLLBACK sem ele.
 
-Nenhum auto é excluído. Duplicatas conflitantes e linhas inválidas ficam em
-quarentena e aparecem nas métricas do log.
+Nenhum auto é excluído. Duplicatas conflitantes ficam em quarentena. Linha sem
+`SEQ_AUTO_INFRACAO` é descartada. Coordenada incompleta ou inválida não tira o
+auto da conciliação: ele entra sem geometria se for novo e, se já existir,
+mantém a geometria gravada. Tudo aparece nas métricas do log.
+
+Leitura do ZIP oficial em 15/12/2026 (job `fonte-real` do CI): 714.792 linhas,
+7.411 sem chave (todas com `SEQ_AUTO_INFRACAO` vazio), 707.381 autos elegíveis,
+2.075 deles sem coordenada utilizável, nenhuma duplicidade e nenhuma quarentena.
 
 ### 13.1 Horizonte de inserção
 
@@ -334,10 +340,10 @@ quarentena e aparecem nas métricas do log.
 | `AAAA-MM-DD` | `data_auto` igual ou posterior à data |
 | `integral` | Todos |
 
-Em 14/12/2026 a tabela tinha 16.768 autos desde 25/08/2025, contra 707.325
-linhas válidas na fonte. `integral` acrescentaria até 690.557 linhas e muda o
-que o mapa e os painéis exibem. Trate como decisão de produto, separada da
-correção.
+Em 14/12/2026 a tabela tinha 16.768 autos desde 25/08/2025, contra 707.381
+autos elegíveis na fonte em 15/12/2026. `integral` acrescentaria até 690.613
+linhas e muda o que o mapa e os painéis exibem. Trate como decisão de produto,
+separada da correção.
 
 ### 13.2 Conexão
 
