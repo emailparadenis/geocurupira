@@ -28,10 +28,12 @@ class SnapshotTests(unittest.TestCase):
         for x,y in [(self.base,b),(b,self.base)]:
             rows,stats=self.make([x,c],[y]); self.assertEqual(set(rows),{124}); self.assertEqual(stats['chaves_quarentena'],1)
     def test_nulls_clear(self):
-        rows,_=self.make([dict(self.base,VAL_AUTO_INFRACAO='',DES_STATUS_FORMULARIO='',NUM_LATITUDE_AUTO='',NUM_LONGITUDE_AUTO='')]); r=self.unpack(rows[123]); self.assertIsNone(r['geom']); self.assertIsNone(r['situacao']); self.assertIsNone(r['valor_auto'])
-    def test_bad_coordinates_not_null(self):
+        rows,_=self.make([dict(self.base,VAL_AUTO_INFRACAO='',DES_STATUS_FORMULARIO='',NUM_LATITUDE_AUTO='',NUM_LONGITUDE_AUTO='')]); r=self.unpack(rows[123]); self.assertIsNone(r['geom']); self.assertEqual(r['geom_invalida'],'f'); self.assertIsNone(r['situacao']); self.assertIsNone(r['valor_auto'])
+    def test_bad_coordinates_keep_auto_without_touching_geom(self):
         for val in ['NaN?', '91','Infinity','']:
-            rows,stats=self.make([dict(self.base,NUM_LATITUDE_AUTO=val)]); self.assertFalse(rows); self.assertEqual(stats['chaves_quarentena'],1)
+            rows,stats=self.make([dict(self.base,NUM_LATITUDE_AUTO=val,VAL_AUTO_INFRACAO='9,99')]); r=self.unpack(rows[123])
+            self.assertEqual((r['geom'],r['geom_invalida'],r['valor_auto']),(None,'t','9.99'))
+            self.assertEqual((stats['chaves_quarentena'],stats['autos_geom_indisponivel']),(0,1))
     def test_bad_value_not_null(self):
         rows,stats=self.make([dict(self.base,VAL_AUTO_INFRACAO='abc')]); self.assertFalse(rows); self.assertEqual(stats['linhas_invalidas'],1); self.assertEqual(stats['invalida_valor_invalido'],1)
     def test_missing_required_column(self):

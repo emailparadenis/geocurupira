@@ -35,7 +35,9 @@ FIELDS = {
  'situacao': ('DES_STATUS_FORMULARIO',), 'bioma': ('DS_BIOMAS_ATINGIDOS','DES_BIOMA','BIOMA'),
  'lat': ('NUM_LATITUDE_AUTO','LATITUDE'), 'lng': ('NUM_LONGITUDE_AUTO','LONGITUDE'),
 }
-COLUMNS = tuple(k for k in FIELDS if k not in ('lat','lng')) + ('geom',)
+# geom_invalida so existe no staging: 't' quando a fonte traz coordenada incompleta
+# ou invalida. O auto entra na conciliacao, mas a geometria gravada nao e tocada.
+COLUMNS = tuple(k for k in FIELDS if k not in ('lat','lng')) + ('geom', 'geom_invalida')
 NULL = r'\N'
 LOCAL_HOSTS = ('localhost', '127.0.0.1', '::1')
 LOG = logging.getLogger('ingest_ibama')
@@ -86,10 +88,15 @@ def normalize(raw, m):
         except InvalidOperation: raise ValueError('valor fora da faixa') from None
         if abs(val) >= Decimal('1000000000000'): raise ValueError('valor fora da faixa')
         r['valor_auto'] = '0.00' if val == 0 else format(val,'f')
-    lat, lng = number(r.pop('lat'), 'coordenada'), number(r.pop('lng'), 'coordenada')
-    if lat is None and lng is None: r['geom'] = None
-    elif lat is None or lng is None or abs(lat)>90 or abs(lng)>180: raise ValueError('coordenadas invalidas ou incompletas')
-    else: r['geom'] = f'SRID=4674;POINT({canonical(lng)} {canonical(lat)})'
+    bruto = (r.pop('lat'), r.pop('lng'))
+    r['geom'], r['geom_invalida'] = None, 'f'
+    if bruto != (None, None):
+        try:
+            lat, lng = (number(v, 'coordenada') for v in bruto)
+            if lat is None or lng is None or abs(lat)>90 or abs(lng)>180: raise ValueError
+            r['geom'] = f'SRID=4674;POINT({canonical(lng)} {canonical(lat)})'
+        except ValueError:
+            r['geom_invalida'] = 't'
     for k,n in [('municipio_ibge',7),('uf',2)]:
         if r[k] is not None and len(r[k])>n: raise ValueError(f'{k} excede tamanho')
     return tuple(r[k] for k in COLUMNS)
@@ -124,6 +131,7 @@ def read_snapshot(path):
                 except csv.Error as e:
                     raise ValueError(f'{member}: linha {reader.line_num}: {e}') from None
     stats['autos_elegiveis'] = len(rows)
+    stats['autos_geom_indisponivel'] = sum(1 for r in rows.values() if r[-1] == 't')
     stats['chaves_quarentena'] = len(rejected)
     return rows, stats
 

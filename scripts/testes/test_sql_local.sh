@@ -23,15 +23,20 @@ uf char(2), autuado_nome text, autuado_cpfcnpj text, situacao text, bioma text,
 geom extensions.geometry(Point,4674), ingest_at timestamptz DEFAULT now());
 INSERT INTO guardiao.auto_infracao_ibama(seq_auto,data_auto,valor_auto,situacao,geom,ingest_at)
 VALUES (123,'2010-12-12',100,'Ativo','SRID=4674;POINT(-60 -3)','2020-01-01T00:00:00Z'),
-(999,'2000-01-01',20,'Ativo',NULL,'2020-01-01T00:00:00Z');
+(999,'2000-01-01',20,'Ativo',NULL,'2020-01-01T00:00:00Z'),
+(127,'2012-05-05',10,'Ativo','SRID=4674;POINT(-50 -5)','2020-01-01T00:00:00Z');
 SQL
 # 123: correcao retroativa; 124: novo dentro do horizonte 'banco' (>= 2000-01-01);
 # 125: novo anterior ao horizonte 'banco' (so entra com horizonte integral).
+# 127: valor corrigido com coordenada invalida na fonte (geometria gravada fica);
+# 128: novo com coordenada invalida (entra sem geometria).
 cat > ibama_snapshot.csv <<'CSV'
-seq_auto,cd_auto,data_auto,valor_auto,tipo_auto,tipo_multa,municipio_ibge,municipio_nome,uf,autuado_nome,autuado_cpfcnpj,situacao,bioma,geom
-123,0004,2010-12-12,2501.23,A,B,1302603,Manaus,AM,Teste,0000123,Cancelado,Amazônia,SRID=4674;POINT(-61.2 -3.1)
-124,0005,2009-12-12,100.00,A,B,1302603,Manaus,AM,Teste,0000124,Ativo,Amazônia,\N
-125,0006,1999-06-01,50.00,A,B,1302603,Manaus,AM,Teste,0000125,Ativo,Amazônia,\N
+seq_auto,cd_auto,data_auto,valor_auto,tipo_auto,tipo_multa,municipio_ibge,municipio_nome,uf,autuado_nome,autuado_cpfcnpj,situacao,bioma,geom,geom_invalida
+123,0004,2010-12-12,2501.23,A,B,1302603,Manaus,AM,Teste,0000123,Cancelado,Amazônia,SRID=4674;POINT(-61.2 -3.1),f
+124,0005,2009-12-12,100.00,A,B,1302603,Manaus,AM,Teste,0000124,Ativo,Amazônia,\N,f
+125,0006,1999-06-01,50.00,A,B,1302603,Manaus,AM,Teste,0000125,Ativo,Amazônia,\N,f
+127,0008,2012-05-05,77.00,,,,,,,,Ativo,,\N,t
+128,0009,2013-03-03,88.00,A,B,1302603,Manaus,AM,Teste,0000128,Ativo,Amazônia,\N,t
 CSV
 run() { psql -X -q -d "$DB" -v apply="$1" -v horizonte_modo="$2" -v horizonte_data=1900-01-01 -f "$SQL" >/dev/null; }
 run false banco
@@ -42,7 +47,9 @@ DO $$ BEGIN
 IF NOT EXISTS (SELECT 1 FROM guardiao.auto_infracao_ibama WHERE seq_auto=123 AND data_auto='2010-12-12' AND valor_auto=2501.23 AND situacao='Cancelado' AND extensions.st_x(geom)=-61.2 AND ingest_at='2020-01-01T00:00:00Z') THEN RAISE EXCEPTION 'correcao retroativa falhou'; END IF;
 IF NOT EXISTS (SELECT 1 FROM guardiao.auto_infracao_ibama WHERE seq_auto=124) THEN RAISE EXCEPTION 'novo no horizonte ausente'; END IF;
 IF EXISTS (SELECT 1 FROM guardiao.auto_infracao_ibama WHERE seq_auto=125) THEN RAISE EXCEPTION 'novo fora do horizonte inserido'; END IF;
-IF (SELECT count(*) FROM guardiao.auto_infracao_ibama) <> 3 THEN RAISE EXCEPTION 'registro antigo removido'; END IF;
+IF NOT EXISTS (SELECT 1 FROM guardiao.auto_infracao_ibama WHERE seq_auto=127 AND valor_auto=77 AND extensions.st_x(geom)=-50) THEN RAISE EXCEPTION 'geometria gravada nao preservada'; END IF;
+IF NOT EXISTS (SELECT 1 FROM guardiao.auto_infracao_ibama WHERE seq_auto=128 AND geom IS NULL) THEN RAISE EXCEPTION 'novo sem geometria ausente'; END IF;
+IF (SELECT count(*) FROM guardiao.auto_infracao_ibama) <> 5 THEN RAISE EXCEPTION 'registro antigo removido'; END IF;
 END $$;
 SQL
 # Segunda carga do mesmo snapshot: nenhuma versao nova nem bloqueio de linha inalterada.

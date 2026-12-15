@@ -25,7 +25,9 @@ LOCK TABLE guardiao.auto_infracao_ibama IN SHARE ROW EXCLUSIVE MODE;
 CREATE TEMP TABLE ibama_stage ON COMMIT DROP AS
 SELECT seq_auto, cd_auto, data_auto, valor_auto, tipo_auto, tipo_multa, municipio_ibge, municipio_nome, uf, autuado_nome, autuado_cpfcnpj, situacao, bioma, geom
 FROM guardiao.auto_infracao_ibama WITH NO DATA;
-\copy pg_temp.ibama_stage (seq_auto, cd_auto, data_auto, valor_auto, tipo_auto, tipo_multa, municipio_ibge, municipio_nome, uf, autuado_nome, autuado_cpfcnpj, situacao, bioma, geom) FROM 'ibama_snapshot.csv' WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8')
+-- Coordenada incompleta ou invalida na fonte: o auto e conciliado, a geometria gravada fica.
+ALTER TABLE pg_temp.ibama_stage ADD COLUMN geom_invalida boolean NOT NULL DEFAULT false;
+\copy pg_temp.ibama_stage (seq_auto, cd_auto, data_auto, valor_auto, tipo_auto, tipo_multa, municipio_ibge, municipio_nome, uf, autuado_nome, autuado_cpfcnpj, situacao, bioma, geom, geom_invalida) FROM 'ibama_snapshot.csv' WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8')
 ALTER TABLE pg_temp.ibama_stage ADD PRIMARY KEY(seq_auto);
 ANALYZE pg_temp.ibama_stage;
 -- Horizonte de insercao: autos novos anteriores a esta data nao entram.
@@ -41,12 +43,12 @@ SELECT CASE :'horizonte_modo'
 SELECT :'horizonte_modo' AS horizonte_modo, inserir_desde FROM pg_temp.ibama_param;
 -- O conjunto de elegiveis exclui chaves em quarentena; nao deletar ausentes.
 CREATE TEMP VIEW ibama_diff AS
-SELECT s.seq_auto, s.data_auto, b.seq_auto IS NULL AS novo,
+SELECT s.seq_auto, s.data_auto, s.geom_invalida, b.seq_auto IS NULL AS novo,
        b.seq_auto IS NULL AND p.inserir_desde IS NOT NULL AND s.data_auto < p.inserir_desde AS fora_horizonte,
-       b.seq_auto IS NOT NULL AND (ROW(b.cd_auto, b.data_auto, b.valor_auto, b.tipo_auto, b.tipo_multa, b.municipio_ibge, b.municipio_nome, b.uf, b.autuado_nome, b.autuado_cpfcnpj, b.situacao, b.bioma, st_asewkb(b.geom)) IS DISTINCT FROM ROW(s.cd_auto, s.data_auto, s.valor_auto, s.tipo_auto, s.tipo_multa, s.municipio_ibge, s.municipio_nome, s.uf, s.autuado_nome, s.autuado_cpfcnpj, s.situacao, s.bioma, st_asewkb(s.geom))) AS alterado,
+       b.seq_auto IS NOT NULL AND (ROW(b.cd_auto, b.data_auto, b.valor_auto, b.tipo_auto, b.tipo_multa, b.municipio_ibge, b.municipio_nome, b.uf, b.autuado_nome, b.autuado_cpfcnpj, b.situacao, b.bioma, st_asewkb(b.geom)) IS DISTINCT FROM ROW(s.cd_auto, s.data_auto, s.valor_auto, s.tipo_auto, s.tipo_multa, s.municipio_ibge, s.municipio_nome, s.uf, s.autuado_nome, s.autuado_cpfcnpj, s.situacao, s.bioma, CASE WHEN s.geom_invalida THEN st_asewkb(b.geom) ELSE st_asewkb(s.geom) END)) AS alterado,
        b.seq_auto IS NOT NULL AND b.valor_auto IS DISTINCT FROM s.valor_auto AS valor_dif,
        b.seq_auto IS NOT NULL AND b.situacao IS DISTINCT FROM s.situacao AS situacao_dif,
-       b.seq_auto IS NOT NULL AND st_asewkb(b.geom) IS DISTINCT FROM st_asewkb(s.geom) AS geom_dif
+       b.seq_auto IS NOT NULL AND NOT s.geom_invalida AND st_asewkb(b.geom) IS DISTINCT FROM st_asewkb(s.geom) AS geom_dif
 FROM pg_temp.ibama_stage s CROSS JOIN pg_temp.ibama_param p
 LEFT JOIN guardiao.auto_infracao_ibama b ON b.seq_auto = s.seq_auto;
 SELECT count(*) AS elegiveis, count(*) FILTER (WHERE novo) AS novos,
@@ -59,6 +61,7 @@ SELECT count(*) AS elegiveis, count(*) FILTER (WHERE novo) AS novos,
        count(*) FILTER (WHERE valor_dif) AS valores_divergentes,
        count(*) FILTER (WHERE situacao_dif) AS situacoes_divergentes,
        count(*) FILTER (WHERE geom_dif) AS geometrias_divergentes,
+       count(*) FILTER (WHERE geom_invalida) AS geometrias_indisponiveis_na_fonte,
        count(*) FILTER (WHERE valor_dif AND data_auto < current_date-30) AS valores_antigos,
        count(*) FILTER (WHERE situacao_dif AND data_auto < current_date-30) AS situacoes_antigas,
        count(*) FILTER (WHERE geom_dif AND data_auto < current_date-30) AS geometrias_antigas
@@ -80,8 +83,10 @@ SELECT b.seq_auto,b.ingest_at FROM guardiao.auto_infracao_ibama b JOIN pg_temp.i
 CREATE TEMP TABLE ibama_gravados (seq_auto bigint) ON COMMIT DROP;
 WITH gravados AS (
  INSERT INTO guardiao.auto_infracao_ibama AS b (seq_auto, cd_auto, data_auto, valor_auto, tipo_auto, tipo_multa, municipio_ibge, municipio_nome, uf, autuado_nome, autuado_cpfcnpj, situacao, bioma, geom)
- SELECT s.seq_auto, s.cd_auto, s.data_auto, s.valor_auto, s.tipo_auto, s.tipo_multa, s.municipio_ibge, s.municipio_nome, s.uf, s.autuado_nome, s.autuado_cpfcnpj, s.situacao, s.bioma, s.geom
- FROM pg_temp.ibama_stage s WHERE s.seq_auto IN (SELECT seq_auto FROM pg_temp.ibama_escrever)
+ SELECT s.seq_auto, s.cd_auto, s.data_auto, s.valor_auto, s.tipo_auto, s.tipo_multa, s.municipio_ibge, s.municipio_nome, s.uf, s.autuado_nome, s.autuado_cpfcnpj, s.situacao, s.bioma,
+        CASE WHEN s.geom_invalida THEN atual.geom ELSE s.geom END
+ FROM pg_temp.ibama_stage s LEFT JOIN guardiao.auto_infracao_ibama atual ON atual.seq_auto = s.seq_auto
+ WHERE s.seq_auto IN (SELECT seq_auto FROM pg_temp.ibama_escrever)
  ON CONFLICT (seq_auto) DO UPDATE SET
  cd_auto=excluded.cd_auto, data_auto=excluded.data_auto, valor_auto=excluded.valor_auto, tipo_auto=excluded.tipo_auto, tipo_multa=excluded.tipo_multa, municipio_ibge=excluded.municipio_ibge, municipio_nome=excluded.municipio_nome, uf=excluded.uf, autuado_nome=excluded.autuado_nome, autuado_cpfcnpj=excluded.autuado_cpfcnpj, situacao=excluded.situacao, bioma=excluded.bioma, geom=excluded.geom
  WHERE ROW(b.cd_auto, b.data_auto, b.valor_auto, b.tipo_auto, b.tipo_multa, b.municipio_ibge, b.municipio_nome, b.uf, b.autuado_nome, b.autuado_cpfcnpj, b.situacao, b.bioma, st_asewkb(b.geom)) IS DISTINCT FROM ROW(excluded.cd_auto, excluded.data_auto, excluded.valor_auto, excluded.tipo_auto, excluded.tipo_multa, excluded.municipio_ibge, excluded.municipio_nome, excluded.uf, excluded.autuado_nome, excluded.autuado_cpfcnpj, excluded.situacao, excluded.bioma, st_asewkb(excluded.geom))
