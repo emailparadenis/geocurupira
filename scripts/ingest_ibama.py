@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import zipfile
@@ -38,6 +39,9 @@ COLUMNS = tuple(k for k in FIELDS if k not in ('lat','lng')) + ('geom',)
 NULL = r'\N'
 LOCAL_HOSTS = ('localhost', '127.0.0.1', '::1')
 LOG = logging.getLogger('ingest_ibama')
+# O ZIP real tem campos acima do limite padrao do modulo csv (131.072 caracteres),
+# que o pandas do pipeline anterior aceitava sem aviso.
+csv.field_size_limit(min(sys.maxsize, 2**31 - 1))
 
 def clean(v):
     s = (v or '').strip()
@@ -99,19 +103,22 @@ def read_snapshot(path):
             with z.open(member) as b, io.TextIOWrapper(b, encoding='latin-1', newline='') as f:
                 reader = csv.DictReader(f, delimiter=';')
                 m = mapping(reader.fieldnames or [], member)
-                for raw in reader:
-                    stats['linhas_fonte'] += 1
-                    try: seq = key(clean(raw.get(m['seq_auto'])))
-                    except ValueError: stats['linhas_sem_chave'] += 1; continue
-                    try: row = normalize(raw,m)
-                    except ValueError:
-                        rejected.add(seq); rows.pop(seq,None); stats['linhas_invalidas'] += 1; continue
-                    if seq in rejected: stats['linhas_chave_em_quarentena'] += 1; continue
-                    if seq in rows:
-                        if rows[seq] == row: stats['duplicatas_identicas'] += 1
-                        else:
-                            rejected.add(seq); rows.pop(seq); stats['conflitos_duplicados'] += 1
-                    else: rows[seq] = row
+                try:
+                    for raw in reader:
+                        stats['linhas_fonte'] += 1
+                        try: seq = key(clean(raw.get(m['seq_auto'])))
+                        except ValueError: stats['linhas_sem_chave'] += 1; continue
+                        try: row = normalize(raw,m)
+                        except ValueError:
+                            rejected.add(seq); rows.pop(seq,None); stats['linhas_invalidas'] += 1; continue
+                        if seq in rejected: stats['linhas_chave_em_quarentena'] += 1; continue
+                        if seq in rows:
+                            if rows[seq] == row: stats['duplicatas_identicas'] += 1
+                            else:
+                                rejected.add(seq); rows.pop(seq); stats['conflitos_duplicados'] += 1
+                        else: rows[seq] = row
+                except csv.Error as e:
+                    raise ValueError(f'{member}: linha {reader.line_num}: {e}') from None
     stats['autos_elegiveis'] = len(rows)
     stats['chaves_quarentena'] = len(rejected)
     return rows, stats

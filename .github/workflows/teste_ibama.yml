@@ -34,8 +34,8 @@ jobs:
       matrix:
         python: ['3.11', '3.12', '3.13']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s scripts/testes -p 'test_ingest_ibama.py' -v
@@ -54,8 +54,8 @@ jobs:
         options: >-
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - name: Integração SQL e ponta a ponta
@@ -65,15 +65,15 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: local
         run: |
-          psql -XAtc 'select version(); select extversion from pg_available_extensions where name = $$postgis$$'
+          psql -XAtc 'select version(); select default_version from pg_available_extensions where name = $$postgis$$'
           bash scripts/testes/test_sql_local.sh
 
   fonte-real:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - name: Leitura do ZIP oficial sem banco (--export-only)

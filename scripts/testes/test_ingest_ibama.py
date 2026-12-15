@@ -51,6 +51,8 @@ class SnapshotTests(unittest.TestCase):
     def test_export_null_and_no_ingest_at(self):
         rows,_=self.make([dict(self.base,VAL_AUTO_INFRACAO='')]); path=Path(self.d.name)/'out.csv'; i.export(rows,path)
         with path.open() as f: r=next(csv.DictReader(f)); self.assertEqual(r['valor_auto'],r'\N'); self.assertNotIn('ingest_at',r)
+    def test_field_above_csv_default_limit(self):
+        rows,_=self.make([dict(self.base,NOME_INFRATOR='x'*200000)]); self.assertEqual(len(self.unpack(rows[123])['autuado_nome']),200000)
     def test_quarantined_key_rows_counted(self):
         b=dict(self.base,NUM_LONGITUDE_AUTO='-61')
         rows,stats=self.make([self.base,b,self.base]); self.assertFalse(rows); self.assertEqual(stats['linhas_chave_em_quarentena'],1)
